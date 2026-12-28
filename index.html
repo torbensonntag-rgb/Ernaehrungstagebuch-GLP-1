@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
+  <!-- Ernährungstagebuch GLP-1 v5 (Backup-Menü) -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Ernährung">
-  <title>Ernährungstagebuch (GLP-1 · v4)</title>
+  <title>Ernährungstagebuch (GLP-1 · v5)</title>
   <style>
     :root {
       --bg: #f3f5f8;
@@ -885,11 +886,10 @@
         <h1 class="app-title">
           🥗 Ernährungstagebuch
           <span class="glp-pill">GLP-1</span>
-          <span class="version-pill" aria-label="Version 4">v4</span>
+          <span class="version-pill" aria-label="Version 5">v5</span>
         </h1>
         <div class="backup-actions">
-          <button class="btn btn-sm btn-soft" id="btnExport" type="button">Export JSON</button>
-          <button class="btn btn-sm btn-soft" id="btnImportTrigger" type="button">Import JSON</button>
+          <button class="btn btn-sm btn-soft" id="btnBackupMenu" type="button">Backup</button>
           <input type="file" id="importFileInput" accept="application/json,.json" hidden>
         </div>
       </div>
@@ -1528,6 +1528,24 @@
           <button class="btn btn-primary" type="submit">Speichern</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal: Backup (Teilen/Speichern & Wiederherstellen) -->
+  <div class="modal-backdrop" id="backupModalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
+      <div class="modal-header">
+        <h3 class="modal-title" id="backupModalTitle">Backup</h3>
+        <button class="btn btn-sm btn-soft" id="btnCloseBackupModal" type="button">✕</button>
+      </div>
+      <p class="card-subtitle" style="margin-bottom: 14px;">
+        Sichere deinen Stand für den Wechsel zwischen iPhone und iPad oder lade ein vorhandenes Backup zurück.
+      </p>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button class="btn btn-primary" id="btnShareBackup" type="button">📤 Backup teilen / in Drive sichern</button>
+        <button class="btn btn-soft" id="btnDownloadBackup" type="button">⬇ Backup als Datei laden</button>
+        <button class="btn btn-soft" id="btnRestoreBackup" type="button">📥 Backup wiederherstellen (JSON)</button>
+      </div>
     </div>
   </div>
 
@@ -2979,21 +2997,74 @@
         showToast(editId ? 'Lebensmittel aktualisiert' : 'In Datenbank gespeichert (A–Z)');
       });
 
-      // JSON Export / Import
-      document.getElementById('btnExport').addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      // Backup-Menü (wie gewohnt: Teilen/Drive, Download, Wiederherstellen)
+      function buildBackupFile() {
+        const filename = `ernaehrungstagebuch-glp1-backup-${todayISO()}.json`;
+        const jsonText = JSON.stringify(state, null, 2);
+        const blob = new Blob([jsonText], { type: 'application/json' });
+        let file = null;
+        try {
+          if (typeof File === 'function') {
+            file = new File([blob], filename, { type: 'application/json' });
+          }
+        } catch (e) {
+          file = null;
+        }
+        return { filename, blob, file };
+      }
+
+      function triggerBackupDownload() {
+        const { filename, blob } = buildBackupFile();
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `ernaehrungstagebuch-glp1-backup-${todayISO()}.json`;
+        a.download = filename;
         document.body.appendChild(a);
         a.click();
         a.remove();
-        URL.revokeObjectURL(url);
-        showToast('Backup exportiert');
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Backup heruntergeladen');
+      }
+
+      function closeBackupModal() {
+        document.getElementById('backupModalBackdrop').classList.remove('open');
+      }
+
+      document.getElementById('btnBackupMenu').addEventListener('click', () => {
+        document.getElementById('backupModalBackdrop').classList.add('open');
       });
 
-      document.getElementById('btnImportTrigger').addEventListener('click', () => {
+      document.getElementById('btnCloseBackupModal').addEventListener('click', closeBackupModal);
+      document.getElementById('backupModalBackdrop').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) closeBackupModal();
+      });
+
+      document.getElementById('btnShareBackup').addEventListener('click', async () => {
+        const { filename, file } = buildBackupFile();
+        closeBackupModal();
+        if (file && navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: 'Ernährungstagebuch Backup',
+              text: filename
+            });
+            showToast('Backup geteilt');
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        triggerBackupDownload();
+      });
+
+      document.getElementById('btnDownloadBackup').addEventListener('click', () => {
+        closeBackupModal();
+        triggerBackupDownload();
+      });
+
+      document.getElementById('btnRestoreBackup').addEventListener('click', () => {
+        closeBackupModal();
         document.getElementById('importFileInput').click();
       });
 
