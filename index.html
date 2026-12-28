@@ -1,0 +1,3037 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Ernährung">
+  <title>Ernährungstagebuch (GLP-1 · v4)</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --text: #141c24;
+      --text-muted: #5f6c7b;
+      --border: #dfe5ec;
+      --primary: #1d6bf3;
+      --primary-soft: #e8f1ff;
+      --teal: #0f766e;
+      --teal-soft: #e6f6f4;
+      --green: #189a56;
+      --green-soft: #e7f7ee;
+      --amber: #d9820b;
+      --amber-soft: #fff4e2;
+      --red: #d63a3a;
+      --red-soft: #fdecec;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      padding-bottom: calc(86px + env(safe-area-inset-bottom));
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 16px; /* Prevents iOS Safari zoom on focus */
+    }
+
+    /* Top Sticky Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+    }
+
+    .topbar-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .app-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .glp-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--teal-soft);
+      color: var(--teal);
+      border: 1px solid #b8e4de;
+    }
+
+    .version-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .backup-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .date-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px;
+    }
+
+    .date-display {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 0.98rem;
+      text-align: center;
+      flex: 1;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .date-picker-hidden {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .date-picker-hidden input[type="date"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .date-shot-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--teal-soft);
+      color: var(--teal);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    /* Cards & Layout */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .card-subtitle {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin: 2px 0 0;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 680px) {
+      .grid-3, .grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 480px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .grid-3.stack-mobile {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Form Controls */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="search"],
+    input[type="time"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 62px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.08s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-teal {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #fff;
+    }
+
+    .btn-green {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+
+    .btn-soft {
+      background: var(--surface-soft);
+    }
+
+    .btn-danger {
+      background: var(--red-soft);
+      border-color: #f6c7c7;
+      color: var(--red);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+    }
+
+    .btn-icon {
+      padding: 6px 10px;
+      min-width: 38px;
+    }
+
+    /* Segmented Controls */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+    }
+
+    .segmented.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      padding: 8px 6px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    /* KPI / Progress Bars */
+    .kpi-pill-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .kpi-pill-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .kpi-pill {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .kpi-pill .label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .kpi-pill .val {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .kpi-pill .sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .metric-box {
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+    }
+
+    .metric-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .metric-name {
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .metric-numbers {
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .metric-numbers span.muted {
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #e4e9f0;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease, background-color 0.2s ease;
+    }
+
+    .fill-blue { background: var(--primary); }
+    .fill-teal { background: var(--teal); }
+    .fill-green { background: var(--green); }
+    .fill-amber { background: var(--amber); }
+    .fill-red { background: var(--red); }
+
+    .metric-foot {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .badge-green { background: var(--green-soft); color: var(--green); }
+    .badge-red { background: var(--red-soft); color: var(--red); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-blue { background: var(--primary-soft); color: var(--primary); }
+    .badge-teal { background: var(--teal-soft); color: var(--teal); }
+
+    .info-only-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 480px) {
+      .info-only-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .info-tile {
+      background: var(--surface-soft);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+
+    .info-tile .label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .info-tile .val {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    /* Meal Lists */
+    .meal-summary {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .entry-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .entry-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+    }
+
+    .entry-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .entry-name {
+      font-weight: 700;
+      font-size: 0.94rem;
+      word-break: break-word;
+    }
+
+    .entry-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .entry-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .empty-hint {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      padding: 10px 2px;
+    }
+
+    /* Chips (Omega-3, Water, GLP-1 Effects) */
+    .capsule-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .capsule-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .capsule-chip.water {
+      background: var(--teal-soft);
+      color: var(--teal);
+    }
+
+    .capsule-chip button {
+      border: none;
+      background: transparent;
+      color: var(--red);
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+
+    /* GLP-1 Toggle Box & Effect Chips */
+    .glp-toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .glp-toggle-row.checked {
+      border-color: var(--teal);
+      background: var(--teal-soft);
+    }
+
+    .glp-toggle-row input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--teal);
+      cursor: pointer;
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .glp-toggle-text {
+      flex: 1;
+    }
+
+    .glp-toggle-title {
+      font-weight: 700;
+      font-size: 0.96rem;
+    }
+
+    .glp-toggle-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .effect-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 6px;
+    }
+
+    .effect-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 11px;
+      border-radius: 999px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .effect-chip.selected {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #fff;
+    }
+
+    .water-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      margin-top: 8px;
+    }
+
+    .water-input-row input[type="number"] {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 11px;
+    }
+
+    .water-input-row .btn {
+      flex-shrink: 0;
+    }
+
+    /* Notices */
+    .notice {
+      background: var(--amber-soft);
+      border: 1px solid #f5d8a8;
+      color: #7c4a03;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      margin-top: 12px;
+    }
+
+    .notice-green {
+      background: var(--green-soft);
+      border-color: #b7e4c7;
+      color: #115e38;
+    }
+
+    .notice-teal {
+      background: var(--teal-soft);
+      border-color: #b8e4de;
+      color: #0d524c;
+    }
+
+    .notice-red {
+      background: var(--red-soft);
+      border-color: #f6c7c7;
+      color: #8f2121;
+    }
+
+    .inline-calc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .glp-dash-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      background: var(--teal-soft);
+      border: 1px solid #b8e4de;
+      color: #0d524c;
+      margin-bottom: 14px;
+      font-size: 0.86rem;
+    }
+
+    .glp-dash-bar strong {
+      font-weight: 700;
+    }
+
+    details.settings-details {
+      margin-top: 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    details.settings-details summary {
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--primary);
+      user-select: none;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    }
+
+    .bottom-nav-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 6px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .nav-btn .icon {
+      font-size: 1.2rem;
+      line-height: 1;
+    }
+
+    .nav-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    /* Tabs Visibility */
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 580px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 12px 36px rgba(15, 23, 42, 0.22);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(82px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      background: #141c24;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      z-index: 80;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-row">
+        <h1 class="app-title">
+          🥗 Ernährungstagebuch
+          <span class="glp-pill">GLP-1</span>
+          <span class="version-pill" aria-label="Version 4">v4</span>
+        </h1>
+        <div class="backup-actions">
+          <button class="btn btn-sm btn-soft" id="btnExport" type="button">Export JSON</button>
+          <button class="btn btn-sm btn-soft" id="btnImportTrigger" type="button">Import JSON</button>
+          <input type="file" id="importFileInput" accept="application/json,.json" hidden>
+        </div>
+      </div>
+
+      <div class="date-nav">
+        <button class="btn btn-icon btn-soft" id="btnPrevDay" type="button" aria-label="Vorheriger Tag">◀</button>
+        <div class="date-display">
+          <label class="date-picker-hidden" title="Datum wählen">
+            <span id="currentDateLabel">Heute</span>
+            <input type="date" id="datePicker">
+          </label>
+          <span id="headerShotBadge" class="date-shot-badge" style="display:none;">💉 Spritzentag</span>
+        </div>
+        <button class="btn btn-sm btn-soft" id="btnToday" type="button">Heute</button>
+        <button class="btn btn-icon btn-soft" id="btnNextDay" type="button" aria-label="Nächster Tag">▶</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== REITER 1: ZUSAMMENFASSUNG ==================== -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <!-- Dezente GLP-1 Tagesinfo (Spritzentag / letzte Spritze / Wirkung) -->
+      <div class="glp-dash-bar" id="glpDashBar" style="display:none;"></div>
+
+      <!-- Steuerung oben -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Tagesprofil &amp; Berechnung</h2>
+            <p class="card-subtitle">Mifflin-St-Jeor (männlich, GLP-1-angepasste Mindestkalorien 1.800 kcal)</p>
+          </div>
+        </div>
+
+        <div class="grid-3 stack-mobile">
+          <div class="field">
+            <label for="inputWeight">Aktuelles Gewicht (kg)</label>
+            <input type="number" id="inputWeight" step="0.1" min="40" max="300" placeholder="z. B. 135,0">
+          </div>
+
+          <div class="field">
+            <label>Modus</label>
+            <div class="segmented" id="modeSwitch">
+              <button type="button" data-mode="lose">Abnehmen (90 kg)</button>
+              <button type="button" data-mode="maintain">Gewicht halten</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Tagesaktivität</label>
+            <div class="segmented cols-3" id="activitySwitch">
+              <button type="button" data-activity="rest">Ruhetag</button>
+              <button type="button" data-activity="normal">Arbeitstag</button>
+              <button type="button" data-activity="sport">Sporttag</button>
+            </div>
+          </div>
+        </div>
+
+        <details class="settings-details">
+          <summary>Basisdaten &amp; Sollwerte anpassen (Größe, Alter, Zielgewicht, Untergrenze, Ballaststoffe, Wasser, Omega-3)</summary>
+          <div class="grid-4" style="margin-top: 12px;">
+            <div class="field">
+              <label for="inputHeight">Größe (cm)</label>
+              <input type="number" id="inputHeight" step="1" min="120" max="240">
+            </div>
+            <div class="field">
+              <label for="inputAge">Alter (Jahre)</label>
+              <input type="number" id="inputAge" step="1" min="18" max="110">
+            </div>
+            <div class="field">
+              <label for="inputTargetWeight">Zielgewicht (kg)</label>
+              <input type="number" id="inputTargetWeight" step="0.5" min="45" max="180">
+            </div>
+            <div class="field">
+              <label for="inputSportBonus">Sport-Bonus (kcal)</label>
+              <input type="number" id="inputSportBonus" step="10" min="0" max="1500">
+            </div>
+            <div class="field">
+              <label for="inputDeficit">Abnehm-Defizit (kcal)</label>
+              <input type="number" id="inputDeficit" step="25" min="100" max="1200">
+            </div>
+            <div class="field">
+              <label for="inputMinKcal">Untergrenze GLP-1 (kcal)</label>
+              <input type="number" id="inputMinKcal" step="25" min="1400" max="2400">
+            </div>
+            <div class="field">
+              <label for="inputTargetFiber">Ballaststoffe Soll (g)</label>
+              <input type="number" id="inputTargetFiber" step="1" min="10" max="80">
+            </div>
+            <div class="field">
+              <label for="inputTargetWater">Trinkziel (ml)</label>
+              <input type="number" id="inputTargetWater" step="100" min="500" max="6000">
+            </div>
+            <div class="field">
+              <label for="inputTargetEpa">Omega-3 EPA Soll (mg)</label>
+              <input type="number" id="inputTargetEpa" step="50" min="0" max="10000">
+            </div>
+            <div class="field">
+              <label for="inputTargetDha">Omega-3 DHA Soll (mg)</label>
+              <input type="number" id="inputTargetDha" step="50" min="0" max="10000">
+            </div>
+          </div>
+        </details>
+
+        <div id="weightMissingNotice" class="notice" style="display:none;">
+          Bitte trage oben dein <strong>aktuelles Gewicht in kg</strong> ein, damit Grundumsatz, Tagesverbrauch, Ziel-Kalorien und Fett-Sollwerte berechnet werden können.
+        </div>
+
+        <div class="kpi-pill-row" id="energySummaryRow">
+          <div class="kpi-pill">
+            <div class="label">Grundumsatz (BMR)</div>
+            <div class="val" id="valBmr">–</div>
+            <div class="sub">Ruhe-Energiebedarf</div>
+          </div>
+          <div class="kpi-pill">
+            <div class="label">Tagesverbrauch (TDEE)</div>
+            <div class="val" id="valTdee">–</div>
+            <div class="sub" id="subTdee">–</div>
+          </div>
+          <div class="kpi-pill">
+            <div class="label">Ziel-Kalorien</div>
+            <div class="val" id="valTargetKcal">–</div>
+            <div class="sub" id="subTargetKcal">–</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kalorien & Eiweiß -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Kalorien &amp; Eiweiß</h2>
+            <p class="card-subtitle">Unter GLP-1 gilt: <strong>Eiweiß zuerst</strong> und möglichst nicht dauerhaft unter der Mindestmenge essen.</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="metric-box">
+            <div class="metric-top">
+              <span class="metric-name">Kalorien (kcal)</span>
+              <span class="metric-numbers" id="mKcalNumbers">0 <span class="muted">/ –</span></span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill fill-blue" id="mKcalBar" style="width:0%"></div>
+            </div>
+            <div class="metric-foot">
+              <span id="mKcalDiff">–</span>
+              <span id="mKcalDeficit">Aktuelles Defizit: –</span>
+            </div>
+          </div>
+
+          <div class="metric-box">
+            <div class="metric-top">
+              <span class="metric-name">Eiweiß (g)</span>
+              <span class="metric-numbers" id="mProteinNumbers">0 g <span class="muted">/ 110–135 g</span></span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill fill-blue" id="mProteinBar" style="width:0%"></div>
+            </div>
+            <div class="metric-foot">
+              <span id="mProteinStatus">Orientiert am Zielgewicht 90 kg</span>
+              <span id="mProteinBadge"></span>
+            </div>
+          </div>
+        </div>
+
+        <div id="glpFloorAlert" class="notice" style="display:none;"></div>
+      </div>
+
+      <!-- Fett (3 Felder zusammen) -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Fett-Aufschlüsselung</h2>
+            <p class="card-subtitle">Inklusive Fischöl aus Omega-3-Kapseln (ungesättigt = gesamt − gesättigt)</p>
+          </div>
+        </div>
+
+        <div class="grid-3 stack-mobile">
+          <div class="metric-box">
+            <div class="metric-top">
+              <span class="metric-name">1. Fett gesamt</span>
+              <span class="metric-numbers" id="mFatNumbers">0 g <span class="muted">/ –</span></span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill fill-blue" id="mFatBar" style="width:0%"></div>
+            </div>
+            <div class="metric-foot">
+              <span>Soll: ~30 % der Soll-kcal</span>
+              <span id="mFatBadge"></span>
+            </div>
+          </div>
+
+          <div class="metric-box">
+            <div class="metric-top">
+              <span class="metric-name">2. Gesättigte FS</span>
+              <span class="metric-numbers" id="mSatFatNumbers">0 g <span class="muted">/ max. –</span></span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill fill-green" id="mSatFatBar" style="width:0%"></div>
+            </div>
+            <div class="metric-foot">
+              <span>Darf-Wert: max. 10 % der Soll-kcal</span>
+              <span id="mSatFatBadge"></span>
+            </div>
+          </div>
+
+          <div class="metric-box">
+            <div class="metric-top">
+              <span class="metric-name">3. Ungesättigte FS</span>
+              <span class="metric-numbers" id="mUnsatFatNumbers">0 g <span class="muted">/ –</span></span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill fill-blue" id="mUnsatFatBar" style="width:0%"></div>
+            </div>
+            <div class="metric-foot">
+              <span>Ziel: ~20 % der Soll-kcal</span>
+              <span id="mUnsatFatBadge"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GLP-1 Verdauung & Flüssigkeit (Ballaststoffe + Wasser) -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Ballaststoffe &amp; Trinkmenge</h2>
+            <p class="card-subtitle">Besonders wichtig unter GLP-1 gegen Verstopfung und Flüssigkeitsmangel</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="metric-box">
+            <div class="metric-top">
+              <span class="metric-name">Ballaststoffe (g)</span>
+              <span class="metric-numbers" id="mFiberNumbers">0 g <span class="muted">/ 30 g</span></span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill fill-blue" id="mFiberBar" style="width:0%"></div>
+            </div>
+            <div class="metric-foot">
+              <span>DGE-Richtwert: mind. 30 g/Tag</span>
+              <span id="mFiberBadge"></span>
+            </div>
+          </div>
+
+          <div class="metric-box">
+            <div class="metric-top">
+              <span class="metric-name">Wasser / Trinkmenge</span>
+              <span class="metric-numbers" id="mWaterNumbers">0 ml <span class="muted">/ 2.000 ml</span></span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill fill-teal" id="mWaterBar" style="width:0%"></div>
+            </div>
+            <div class="metric-foot">
+              <span id="mWaterStatus">Freie Menge in ml:</span>
+              <span id="mWaterBadge"></span>
+            </div>
+            <form class="water-input-row" data-water-form>
+              <input type="number" inputmode="numeric" step="1" min="1" placeholder="z. B. 300" aria-label="Wassermenge in Millilitern">
+              <button class="btn btn-sm btn-teal" type="submit">+ Hinzufügen</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Omega-3 -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Omega-3 (EPA &amp; DHA)</h2>
+            <p class="card-subtitle">Automatisch aus deinen eingetragenen Omega-3-Kapseln</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="metric-box">
+            <div class="metric-top">
+              <span class="metric-name">EPA (mg)</span>
+              <span class="metric-numbers" id="mEpaNumbers">0 mg <span class="muted">/ –</span></span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill fill-blue" id="mEpaBar" style="width:0%"></div>
+            </div>
+            <div class="metric-foot">
+              <span id="mEpaStatus">Sollwert oben anpassbar</span>
+              <span id="mEpaBadge"></span>
+            </div>
+          </div>
+
+          <div class="metric-box">
+            <div class="metric-top">
+              <span class="metric-name">DHA (mg)</span>
+              <span class="metric-numbers" id="mDhaNumbers">0 mg <span class="muted">/ –</span></span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill fill-blue" id="mDhaBar" style="width:0%"></div>
+            </div>
+            <div class="metric-foot">
+              <span id="mDhaStatus">Sollwert oben anpassbar</span>
+              <span id="mDhaBadge"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reine Ist-Werte -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Reine Ist-Werte (zur Info)</h2>
+            <p class="card-subtitle">Ohne strengen Soll-Balken</p>
+          </div>
+        </div>
+        <div class="info-only-grid">
+          <div class="info-tile">
+            <div class="label">Kohlenhydrate gesamt</div>
+            <div class="val" id="infoCarbs">0 g</div>
+          </div>
+          <div class="info-tile">
+            <div class="label">davon Zucker</div>
+            <div class="val" id="infoSugar">0 g</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== REITER 2: TÄGLICHE EINTRAGUNGEN ==================== -->
+    <section id="tab-entries" class="tab-panel">
+      <div id="mealsContainer"></div>
+
+      <!-- Trinkmenge / Wasser -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">💧 Trinkmenge / Wasser</h2>
+            <p class="card-subtitle" id="waterConfigSummary">Tagesziel: 2.000 ml (im Reiter Zusammenfassung anpassbar)</p>
+          </div>
+        </div>
+
+        <form class="water-input-row" style="margin-top:0;" data-water-form>
+          <input type="number" inputmode="numeric" step="1" min="1" placeholder="Menge in ml, z. B. 300" aria-label="Wassermenge in Millilitern">
+          <button class="btn btn-teal" type="submit">+ Hinzufügen</button>
+        </form>
+
+        <div id="waterLogContainer" style="margin-top: 10px;"></div>
+      </div>
+
+      <!-- Omega-3 Kapseln Bereich -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">💊 Omega-3 Kapseln</h2>
+            <p class="card-subtitle" id="omegaConfigSummary">Bitte Kapsel-Stammdaten einmalig eintragen.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="btnAddCapsule" type="button">+ 1 Kapsel nehmen</button>
+          </div>
+        </div>
+
+        <details class="settings-details" id="omegaSettingsDetails" style="margin-top:0; border-top:none; padding-top:0;">
+          <summary>Kapsel-Stammdaten bearbeiten (pro Kapsel)</summary>
+          <div class="grid-3" style="margin-top:10px;">
+            <div class="field">
+              <label for="omegaEpaInput">EPA pro Kapsel (mg)</label>
+              <input type="number" id="omegaEpaInput" step="1" min="0" placeholder="z. B. 500">
+            </div>
+            <div class="field">
+              <label for="omegaDhaInput">DHA pro Kapsel (mg)</label>
+              <input type="number" id="omegaDhaInput" step="1" min="0" placeholder="z. B. 250">
+            </div>
+            <div class="field">
+              <label for="omegaFatInput">Fett pro Kapsel (g)</label>
+              <input type="number" id="omegaFatInput" step="0.1" min="0" placeholder="z. B. 1,0">
+            </div>
+          </div>
+          <div class="inline-calc" id="omegaKcalPreview">Fischöl-Kalorien pro Kapsel: 0 kcal (1 g Öl = 9 kcal; wird als ungesättigtes Fett &amp; kcal gezählt)</div>
+        </details>
+
+        <div id="omegaLogContainer" style="margin-top: 12px;"></div>
+      </div>
+
+      <!-- GLP-1 / Mounjaro Klickfeld -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">💉 Mounjaro (GLP-1) – Spritzentag &amp; Wirkung</h2>
+            <p class="card-subtitle">Nur zum Festhalten von Tag und Wirkung – hat keinen Einfluss auf die Nährwert-Berechnung.</p>
+          </div>
+        </div>
+
+        <label class="glp-toggle-row" id="glpToggleRow">
+          <input type="checkbox" id="glpInjectedCheck">
+          <div class="glp-toggle-text">
+            <div class="glp-toggle-title">Heute gespritzt (Mounjaro)</div>
+            <div class="glp-toggle-sub" id="glpLastShotHint">Noch kein Spritzentag eingetragen.</div>
+          </div>
+        </label>
+
+        <div id="glpShotDetails" class="grid-2" style="margin-top: 12px; display:none;">
+          <div class="field">
+            <label for="glpTimeInput">Uhrzeit (optional)</label>
+            <input type="time" id="glpTimeInput">
+          </div>
+          <div class="field">
+            <label for="glpDoseSelect">Dosis (rein zur Info, optional)</label>
+            <select id="glpDoseSelect">
+              <option value="">– egal / keine Angabe –</option>
+              <option value="2,5 mg">2,5 mg</option>
+              <option value="5 mg">5 mg</option>
+              <option value="7,5 mg">7,5 mg</option>
+              <option value="10 mg">10 mg</option>
+              <option value="12,5 mg">12,5 mg</option>
+              <option value="15 mg">15 mg</option>
+              <option value="Andere">Andere</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top: 12px;">
+          <label>Wirkung / Verträglichkeit an diesem Tag (antippen)</label>
+          <div class="effect-chips" id="glpEffectChips"></div>
+        </div>
+
+        <div class="field" style="margin-top: 10px;">
+          <label for="glpNoteInput">Kurze Notiz zur Wirkung (optional)</label>
+          <textarea id="glpNoteInput" placeholder="z. B. starkes Sättigungsgefühl, abends leichter Druck im Magen ..."></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== REITER 3: LEBENSMITTEL-DATENBANK (A–Z) ==================== -->
+    <section id="tab-database" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="dbFormTitle">Neues Lebensmittel anlegen</h2>
+            <p class="card-subtitle">Direkt nach Etikett eintragen – wird automatisch A–Z sortiert</p>
+          </div>
+          <button class="btn btn-sm btn-soft" id="btnDbCancelEdit" type="button" style="display:none;">Abbrechen</button>
+        </div>
+
+        <form id="dbForm">
+          <input type="hidden" id="dbEditId">
+          <div class="grid-2">
+            <div class="field">
+              <label for="dbName">Name *</label>
+              <input type="text" id="dbName" required placeholder="z. B. Skyr Natur">
+            </div>
+            <div class="field">
+              <label for="dbBasis">Bezugsgröße *</label>
+              <select id="dbBasis">
+                <option value="100g">pro 100 g</option>
+                <option value="100ml">pro 100 ml</option>
+                <option value="piece">pro Stück / Portion</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-4" style="margin-top: 10px;">
+            <div class="field">
+              <label for="dbKcal">Kcal *</label>
+              <input type="number" id="dbKcal" step="0.1" min="0" required placeholder="0">
+            </div>
+            <div class="field">
+              <label for="dbProtein">Eiweiß (g)</label>
+              <input type="number" id="dbProtein" step="0.1" min="0" placeholder="0">
+            </div>
+            <div class="field">
+              <label for="dbCarbs">Kohlenhydrate (g)</label>
+              <input type="number" id="dbCarbs" step="0.1" min="0" placeholder="0">
+            </div>
+            <div class="field">
+              <label for="dbSugar">davon Zucker (g)</label>
+              <input type="number" id="dbSugar" step="0.1" min="0" placeholder="0">
+            </div>
+            <div class="field">
+              <label for="dbFat">Fett gesamt (g)</label>
+              <input type="number" id="dbFat" step="0.1" min="0" placeholder="0">
+            </div>
+            <div class="field">
+              <label for="dbSatFat">davon gesättigt (g)</label>
+              <input type="number" id="dbSatFat" step="0.1" min="0" placeholder="0">
+            </div>
+            <div class="field">
+              <label for="dbFiber">Ballaststoffe (g)</label>
+              <input type="number" id="dbFiber" step="0.1" min="0" placeholder="0">
+            </div>
+            <div class="field">
+              <label>Ungesättigt (auto)</label>
+              <input type="text" id="dbUnsatPreview" readonly value="0 g" style="background:var(--surface-soft); color:var(--text-muted);">
+            </div>
+          </div>
+
+          <div style="margin-top: 14px; display:flex; gap:8px; justify-content:flex-end;">
+            <button class="btn btn-primary" type="submit" id="btnDbSave">Speichern (A–Z)</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Meine Lebensmittel (A–Z)</h2>
+            <p class="card-subtitle" id="dbCountSubtitle">0 Einträge</p>
+          </div>
+        </div>
+
+        <div class="field" style="margin-bottom: 12px;">
+          <input type="search" id="dbSearch" placeholder="Lebensmittel suchen...">
+        </div>
+
+        <div id="dbListContainer"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Tab Navigation -->
+  <nav class="bottom-nav" aria-label="Hauptnavigation">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-tab="dashboard" type="button">
+        <span class="icon">📊</span>
+        <span>Zusammenfassung</span>
+      </button>
+      <button class="nav-btn" data-tab="entries" type="button">
+        <span class="icon">🍽️</span>
+        <span>Eintragungen</span>
+      </button>
+      <button class="nav-btn" data-tab="database" type="button">
+        <span class="icon">📚</span>
+        <span>Datenbank A–Z</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal: Eintrag hinzufügen / bearbeiten -->
+  <div class="modal-backdrop" id="entryModalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="entryModalTitle">
+      <div class="modal-header">
+        <h3 class="modal-title" id="entryModalTitle">Eintrag hinzufügen</h3>
+        <button class="btn btn-sm btn-soft" id="btnCloseEntryModal" type="button">✕</button>
+      </div>
+
+      <form id="entryForm">
+        <input type="hidden" id="entryEditId">
+
+        <div class="grid-2" style="margin-bottom: 12px;">
+          <div class="field">
+            <label for="entryMeal">Mahlzeit</label>
+            <select id="entryMeal">
+              <option value="breakfast">Frühstück</option>
+              <option value="lunch">Mittagessen</option>
+              <option value="snack">Kaffeetrinken / Snack</option>
+              <option value="dinner">Abendbrot</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Eingabeart</label>
+            <div class="segmented" id="entrySourceSwitch">
+              <button type="button" data-source="db" class="active">Aus Datenbank</button>
+              <button type="button" data-source="custom">Frei eintragen</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Datenbank-Auswahl -->
+        <div id="entryDbSection">
+          <div class="field" style="margin-bottom: 10px;">
+            <label for="entryDbSelect">Lebensmittel aus Datenbank (A–Z)</label>
+            <select id="entryDbSelect"></select>
+          </div>
+        </div>
+
+        <!-- Name (bei freier Eingabe) -->
+        <div id="entryCustomNameSection" style="display:none; margin-bottom: 10px;">
+          <div class="field">
+            <label for="entryCustomName">Bezeichnung *</label>
+            <input type="text" id="entryCustomName" placeholder="z. B. Rührei mit Schinken">
+          </div>
+        </div>
+
+        <!-- Menge & Einheit -->
+        <div class="grid-2" style="margin-bottom: 12px;">
+          <div class="field">
+            <label for="entryAmount">Menge *</label>
+            <input type="number" id="entryAmount" step="0.01" min="0.01" required placeholder="z. B. 250">
+          </div>
+          <div class="field">
+            <label for="entryUnit">Einheit</label>
+            <select id="entryUnit">
+              <option value="g">g</option>
+              <option value="ml">ml</option>
+              <option value="l">Liter (auto → ml)</option>
+              <option value="piece">Stück / Portion</option>
+            </select>
+          </div>
+        </div>
+        <div class="inline-calc" id="entryUnitInfo" style="margin-bottom: 10px;"></div>
+
+        <!-- Nährwerte (bei DB automatisch berechnet, bei Frei direkt eintragbar) -->
+        <div class="grid-4">
+          <div class="field">
+            <label for="entryKcal">Kcal</label>
+            <input type="number" id="entryKcal" step="0.1" min="0" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="entryProtein">Eiweiß (g)</label>
+            <input type="number" id="entryProtein" step="0.1" min="0" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="entryCarbs">KH (g)</label>
+            <input type="number" id="entryCarbs" step="0.1" min="0" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="entrySugar">Zucker (g)</label>
+            <input type="number" id="entrySugar" step="0.1" min="0" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="entryFat">Fett ges. (g)</label>
+            <input type="number" id="entryFat" step="0.1" min="0" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="entrySatFat">Gesättigt (g)</label>
+            <input type="number" id="entrySatFat" step="0.1" min="0" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="entryFiber">Ballastst. (g)</label>
+            <input type="number" id="entryFiber" step="0.1" min="0" placeholder="0">
+          </div>
+          <div class="field">
+            <label>Ungesättigt</label>
+            <input type="text" id="entryUnsatPreview" readonly value="0 g" style="background:var(--surface-soft); color:var(--text-muted);">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-soft" id="btnCancelEntryModal" type="button">Abbrechen</button>
+          <button class="btn btn-primary" type="submit">Speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Gleicher Storage-Key wie in v1, damit bestehende Daten bei Update erhalten bleiben!
+      const STORAGE_KEY = 'ernaehrungstagebuch_v1';
+
+      const MEALS = [
+        { key: 'breakfast', label: 'Frühstück', icon: '☕' },
+        { key: 'lunch', label: 'Mittagessen', icon: '🍲' },
+        { key: 'snack', label: 'Kaffeetrinken / Snack', icon: '🍎' },
+        { key: 'dinner', label: 'Abendbrot', icon: '🥪' }
+      ];
+
+      const GLP1_EFFECT_OPTIONS = [
+        'Alles bestens',
+        'Gute Appetitbremse',
+        'Kaum Appetit',
+        'Völlegefühl',
+        'Leichte Übelkeit',
+        'Sodbrennen',
+        'Verstopfung',
+        'Durchfall',
+        'Müdigkeit'
+      ];
+
+      function defaultState() {
+        return {
+          settings: {
+            weightKg: '',
+            heightCm: 190,
+            age: 60,
+            targetWeightKg: 90,
+            mode: 'lose',         // 'lose' | 'maintain'
+            activity: 'normal',   // 'rest' | 'normal' | 'sport'
+            sportBonusKcal: 275,
+            deficitKcal: 500,
+            minKcalFloor: 1800,   // GLP-1 angepasst (statt 1650)
+            targetFiberG: 30,     // DGE-Richtwert
+            targetWaterMl: 2000,  // Basis-Trinkziel
+            targetEpaMg: 1000,
+            targetDhaMg: 500,
+            glp1Migrated: true
+          },
+          omegaConfig: {
+            epaMg: '',
+            dhaMg: '',
+            fatG: ''
+          },
+          foods: [], // Komplett leer beim ersten Start
+          days: {}   // { 'YYYY-MM-DD': { entries: [], omegaLogs: [], waterLogs: [], glp1: {...} } }
+        };
+      }
+
+      let state = loadState();
+      let currentDate = todayISO();
+      let activeTab = 'dashboard';
+      let entrySourceMode = 'db'; // 'db' | 'custom'
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          const def = defaultState();
+          const mergedSettings = Object.assign({}, def.settings, parsed.settings || {});
+
+          // Einmalige sanfte Migration von v1 auf GLP-1-Untergrenze (nur wenn alter Standard 1650 unverändert war)
+          if (!parsed.settings || !parsed.settings.glp1Migrated) {
+            if (Number(mergedSettings.minKcalFloor) === 1650) {
+              mergedSettings.minKcalFloor = 1800;
+            }
+            if (!Number.isFinite(Number(mergedSettings.targetFiberG)) || Number(mergedSettings.targetFiberG) <= 0) {
+              mergedSettings.targetFiberG = 30;
+            }
+            if (!Number.isFinite(Number(mergedSettings.targetWaterMl)) || Number(mergedSettings.targetWaterMl) <= 0) {
+              mergedSettings.targetWaterMl = 2000;
+            }
+            mergedSettings.glp1Migrated = true;
+          }
+
+          return {
+            settings: mergedSettings,
+            omegaConfig: Object.assign({}, def.omegaConfig, parsed.omegaConfig || {}),
+            foods: Array.isArray(parsed.foods) ? parsed.foods : [],
+            days: parsed.days && typeof parsed.days === 'object' ? parsed.days : {}
+          };
+        } catch (e) {
+          return defaultState();
+        }
+      }
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function todayISO() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function shiftDateISO(iso, deltaDays) {
+        const parts = iso.split('-').map(Number);
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        d.setDate(d.getDate() + deltaDays);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function daysDiffISO(fromIso, toIso) {
+        const p1 = fromIso.split('-').map(Number);
+        const p2 = toIso.split('-').map(Number);
+        const d1 = new Date(p1[0], p1[1] - 1, p1[2]);
+        const d2 = new Date(p2[0], p2[1] - 1, p2[2]);
+        return Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+      }
+
+      function formatDateGerman(iso) {
+        const parts = iso.split('-').map(Number);
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        const formatted = d.toLocaleDateString('de-DE', {
+          weekday: 'short',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric'
+        });
+        if (iso === todayISO()) return `Heute · ${formatted}`;
+        if (iso === shiftDateISO(todayISO(), -1)) return `Gestern · ${formatted}`;
+        return formatted;
+      }
+
+      function formatShortDateGerman(iso) {
+        const parts = iso.split('-').map(Number);
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+      }
+
+      function defaultGlp1() {
+        return {
+          injected: false,
+          time: '',
+          dose: '',
+          effects: [],
+          note: ''
+        };
+      }
+
+      function ensureDay(iso) {
+        if (!state.days[iso]) {
+          state.days[iso] = {
+            entries: [],
+            omegaLogs: [],
+            waterLogs: [],
+            glp1: defaultGlp1()
+          };
+        }
+        if (!Array.isArray(state.days[iso].entries)) state.days[iso].entries = [];
+        if (!Array.isArray(state.days[iso].omegaLogs)) state.days[iso].omegaLogs = [];
+        if (!Array.isArray(state.days[iso].waterLogs)) state.days[iso].waterLogs = [];
+        if (!state.days[iso].glp1 || typeof state.days[iso].glp1 !== 'object') {
+          state.days[iso].glp1 = defaultGlp1();
+        }
+        if (!Array.isArray(state.days[iso].glp1.effects)) state.days[iso].glp1.effects = [];
+        return state.days[iso];
+      }
+
+      function getDayGlp1(iso) {
+        const day = state.days[iso];
+        if (!day || !day.glp1) return defaultGlp1();
+        return Object.assign(defaultGlp1(), day.glp1, {
+          effects: Array.isArray(day.glp1.effects) ? day.glp1.effects : []
+        });
+      }
+
+      function getLastInjectionBeforeOrOn(iso) {
+        const dates = Object.keys(state.days)
+          .filter(d => d <= iso && state.days[d] && state.days[d].glp1 && state.days[d].glp1.injected)
+          .sort();
+        if (dates.length === 0) return null;
+        const lastIso = dates[dates.length - 1];
+        return {
+          date: lastIso,
+          daysAgo: daysDiffISO(lastIso, iso),
+          glp1: getDayGlp1(lastIso)
+        };
+      }
+
+      function num(val) {
+        const n = parseFloat(String(val).replace(',', '.'));
+        return Number.isFinite(n) && n >= 0 ? n : 0;
+      }
+
+      function fmt(val, decimals = 1) {
+        const n = Number.isFinite(val) ? val : 0;
+        return n.toLocaleString('de-DE', {
+          minimumFractionDigits: decimals === 0 ? 0 : 0,
+          maximumFractionDigits: decimals
+        });
+      }
+
+      function nowTimeStr() {
+        const now = new Date();
+        return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function uid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function sortFoodsAZ() {
+        state.foods.sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base' }));
+      }
+
+      // ==================== CALCULATIONS ====================
+      function getDayTotals(iso) {
+        const day = state.days[iso];
+        const totals = {
+          kcal: 0,
+          protein: 0,
+          carbs: 0,
+          sugar: 0,
+          fat: 0,
+          satFat: 0,
+          unsatFat: 0,
+          fiber: 0,
+          waterMl: 0,
+          epaMg: 0,
+          dhaMg: 0
+        };
+
+        if (!day) return totals;
+
+        for (const e of day.entries || []) {
+          const f = num(e.fat);
+          const sf = Math.min(num(e.satFat), f);
+          const uf = Math.max(0, f - sf);
+          totals.kcal += num(e.kcal);
+          totals.protein += num(e.protein);
+          totals.carbs += num(e.carbs);
+          totals.sugar += num(e.sugar);
+          totals.fat += f;
+          totals.satFat += sf;
+          totals.unsatFat += uf;
+          totals.fiber += num(e.fiber);
+        }
+
+        for (const cap of day.omegaLogs || []) {
+          const fatG = num(cap.fatG);
+          const kcal = fatG * 9;
+          totals.epaMg += num(cap.epaMg);
+          totals.dhaMg += num(cap.dhaMg);
+          totals.fat += fatG;
+          totals.unsatFat += fatG; // Fischöl = ungesättigte Fettsäuren
+          totals.kcal += kcal;
+        }
+
+        for (const w of day.waterLogs || []) {
+          totals.waterMl += num(w.ml);
+        }
+
+        return totals;
+      }
+
+      function getTargets() {
+        const s = state.settings;
+        const w = parseFloat(String(s.weightKg).replace(',', '.'));
+        const h = num(s.heightCm) || 190;
+        const age = num(s.age) || 60;
+        const floor = num(s.minKcalFloor) || 1800;
+        const fiberTarget = num(s.targetFiberG) || 30;
+        const waterTarget = num(s.targetWaterMl) || 2000;
+        const hasWeight = Number.isFinite(w) && w > 0;
+
+        if (!hasWeight) {
+          return {
+            hasWeight: false,
+            bmr: 0,
+            tdee: 0,
+            targetKcal: 0,
+            minKcalFloor: floor,
+            proteinMin: 110,
+            proteinMax: 135,
+            fatTarget: 0,
+            satFatMax: 0,
+            unsatFatTarget: 0,
+            fiberTarget,
+            waterTarget,
+            epaTarget: num(s.targetEpaMg),
+            dhaTarget: num(s.targetDhaMg)
+          };
+        }
+
+        // Mifflin-St-Jeor (männlich): 10*kg + 6.25*cm - 5*Alter + 5
+        const bmr = (10 * w) + (6.25 * h) - (5 * age) + 5;
+
+        let tdee = bmr * 1.2;
+        if (s.activity === 'normal') {
+          tdee = bmr * 1.35;
+        } else if (s.activity === 'sport') {
+          tdee = (bmr * 1.35) + (num(s.sportBonusKcal) || 275);
+        }
+
+        let targetKcal = tdee;
+        if (s.mode === 'lose') {
+          const deficit = num(s.deficitKcal) || 500;
+          targetKcal = Math.max(floor, tdee - deficit);
+        }
+
+        const fatTarget = (targetKcal * 0.30) / 9;
+        const satFatMax = (targetKcal * 0.10) / 9;
+        const unsatFatTarget = (targetKcal * 0.20) / 9;
+
+        return {
+          hasWeight: true,
+          bmr,
+          tdee,
+          targetKcal,
+          minKcalFloor: floor,
+          proteinMin: 110,
+          proteinMax: 135,
+          fatTarget,
+          satFatMax,
+          unsatFatTarget,
+          fiberTarget,
+          waterTarget,
+          epaTarget: num(s.targetEpaMg),
+          dhaTarget: num(s.targetDhaMg)
+        };
+      }
+
+      // ==================== RENDERING ====================
+      function renderAll() {
+        renderDateHeader();
+        renderDashboard();
+        renderEntriesTab();
+        renderDatabaseTab();
+      }
+
+      function renderDateHeader() {
+        document.getElementById('currentDateLabel').textContent = formatDateGerman(currentDate);
+        document.getElementById('datePicker').value = currentDate;
+        const glp = getDayGlp1(currentDate);
+        const badge = document.getElementById('headerShotBadge');
+        if (glp.injected) {
+          badge.style.display = 'inline-flex';
+          badge.textContent = glp.dose ? `💉 Spritzentag · ${glp.dose}` : '💉 Spritzentag';
+        } else {
+          badge.style.display = 'none';
+        }
+      }
+
+      function setBar(elId, pct, colorClass) {
+        const el = document.getElementById(elId);
+        const clamped = Math.max(0, Math.min(100, pct));
+        el.style.width = clamped + '%';
+        el.className = 'progress-fill ' + colorClass;
+      }
+
+      function renderDashboard() {
+        const s = state.settings;
+        const totals = getDayTotals(currentDate);
+        const t = getTargets();
+        const glp = getDayGlp1(currentDate);
+        const lastShot = getLastInjectionBeforeOrOn(currentDate);
+
+        // GLP-1 Statuszeile auf Dashboard
+        const glpDashBar = document.getElementById('glpDashBar');
+        const dashParts = [];
+        if (glp.injected) {
+          const doseTxt = glp.dose ? ` (${glp.dose})` : '';
+          const timeTxt = glp.time ? ` um ${glp.time} Uhr` : '';
+          dashParts.push(`<strong>💉 Spritzentag${escapeHtml(doseTxt)}${escapeHtml(timeTxt)}</strong>`);
+        } else if (lastShot) {
+          dashParts.push(
+            `<span>💉 Letzte Spritze: <strong>${formatShortDateGerman(lastShot.date)}</strong> (vor ${lastShot.daysAgo} Tag${lastShot.daysAgo === 1 ? '' : 'en'}${lastShot.glp1.dose ? ', ' + escapeHtml(lastShot.glp1.dose) : ''})</span>`
+          );
+        }
+        if (glp.effects.length > 0) {
+          dashParts.push(`<span>Wirkung: <strong>${escapeHtml(glp.effects.join(', '))}</strong></span>`);
+        }
+        if (dashParts.length > 0) {
+          glpDashBar.style.display = 'flex';
+          glpDashBar.innerHTML = dashParts.join(' · ');
+        } else {
+          glpDashBar.style.display = 'none';
+        }
+
+        // Sync Inputs (fokussiertes Feld nicht überschreiben, damit Dezimalzahlen in iOS Safari klappen)
+        function setVal(id, val) {
+          const el = document.getElementById(id);
+          if (document.activeElement !== el) el.value = val;
+        }
+        setVal('inputWeight', s.weightKg === '' ? '' : s.weightKg);
+        setVal('inputHeight', s.heightCm);
+        setVal('inputAge', s.age);
+        setVal('inputTargetWeight', s.targetWeightKg);
+        setVal('inputSportBonus', s.sportBonusKcal);
+        setVal('inputDeficit', s.deficitKcal);
+        setVal('inputMinKcal', s.minKcalFloor);
+        setVal('inputTargetFiber', s.targetFiberG);
+        setVal('inputTargetWater', s.targetWaterMl);
+        setVal('inputTargetEpa', s.targetEpaMg);
+        setVal('inputTargetDha', s.targetDhaMg);
+
+        // Mode & Activity active classes
+        document.querySelectorAll('#modeSwitch button').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.mode === s.mode);
+          if (btn.dataset.mode === 'lose') {
+            btn.textContent = `Abnehmen (${fmt(num(s.targetWeightKg) || 90, 0)} kg)`;
+          }
+        });
+        document.querySelectorAll('#activitySwitch button').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.activity === s.activity);
+        });
+
+        document.getElementById('weightMissingNotice').style.display = t.hasWeight ? 'none' : 'block';
+
+        // Energy Summary Pills
+        if (t.hasWeight) {
+          document.getElementById('valBmr').textContent = `${fmt(t.bmr, 0)} kcal`;
+          document.getElementById('valTdee').textContent = `${fmt(t.tdee, 0)} kcal`;
+          const actLabels = {
+            rest: 'Ruhetag (× 1,2)',
+            normal: 'Normaler Arbeitstag (× 1,35)',
+            sport: `Sporttag (+${fmt(num(s.sportBonusKcal), 0)} kcal)`
+          };
+          document.getElementById('subTdee').textContent = actLabels[s.activity] || '';
+          document.getElementById('valTargetKcal').textContent = `${fmt(t.targetKcal, 0)} kcal`;
+          document.getElementById('subTargetKcal').textContent =
+            s.mode === 'lose'
+              ? `Abnehmen (Untergrenze ${fmt(t.minKcalFloor, 0)} kcal)`
+              : 'Gewicht halten (100 % Verbrauch)';
+        } else {
+          document.getElementById('valBmr').textContent = '–';
+          document.getElementById('valTdee').textContent = '–';
+          document.getElementById('subTdee').textContent = 'Gewicht eingeben';
+          document.getElementById('valTargetKcal').textContent = '–';
+          document.getElementById('subTargetKcal').textContent = 'Gewicht eingeben';
+        }
+
+        // Kalorien + GLP-1 Untergrenzen-Warnung
+        const floorAlert = document.getElementById('glpFloorAlert');
+        if (t.hasWeight && t.targetKcal > 0) {
+          const kcalPct = (totals.kcal / t.targetKcal) * 100;
+          const remaining = t.targetKcal - totals.kcal;
+          const actualDeficit = t.tdee - totals.kcal;
+          let kcalColor = 'fill-blue';
+          if (totals.kcal > t.targetKcal * 1.05) kcalColor = 'fill-red';
+          else if (totals.kcal >= t.minKcalFloor) kcalColor = 'fill-green';
+          else if (totals.kcal > 0) kcalColor = 'fill-amber';
+
+          document.getElementById('mKcalNumbers').innerHTML =
+            `${fmt(totals.kcal, 0)} <span class="muted">/ ${fmt(t.targetKcal, 0)} kcal</span>`;
+          setBar('mKcalBar', kcalPct, kcalColor);
+          document.getElementById('mKcalDiff').textContent =
+            remaining >= 0 ? `Noch ${fmt(remaining, 0)} kcal offen` : `${fmt(Math.abs(remaining), 0)} kcal über Ziel`;
+          document.getElementById('mKcalDeficit').textContent =
+            actualDeficit >= 0
+              ? `Aktuelles Defizit: −${fmt(actualDeficit, 0)} kcal`
+              : `Überschuss: +${fmt(Math.abs(actualDeficit), 0)} kcal`;
+
+          if (totals.kcal > 0 && totals.kcal < t.minKcalFloor) {
+            const gap = t.minKcalFloor - totals.kcal;
+            floorAlert.style.display = 'block';
+            floorAlert.className = 'notice';
+            floorAlert.innerHTML =
+              `<strong>⚠️ GLP-1-Hinweis (Mindestmenge noch offen):</strong> Dir fehlen noch <strong>${fmt(gap, 0)} kcal</strong> bis zur Untergrenze von <strong>${fmt(t.minKcalFloor, 0)} kcal</strong>. Tagsüber ist das normal – versuche am Tagesende aber nicht deutlich darunter zu bleiben, um Muskelabbau und Nährstoffmängeln vorzubeugen (Tipp: leichtes Eiweiß wie Skyr oder Shake).`;
+          } else if (totals.kcal >= t.minKcalFloor && totals.kcal <= t.targetKcal * 1.05) {
+            floorAlert.style.display = 'block';
+            floorAlert.className = 'notice notice-green';
+            floorAlert.innerHTML =
+              `<strong>✓ Mindestmenge erreicht:</strong> Du liegst über ${fmt(t.minKcalFloor, 0)} kcal und im grünen Zielbereich.`;
+          } else if (totals.kcal > t.targetKcal * 1.05) {
+            floorAlert.style.display = 'block';
+            floorAlert.className = 'notice notice-red';
+            floorAlert.innerHTML =
+              `<strong>Hinweis:</strong> Du liegst ${fmt(totals.kcal - t.targetKcal, 0)} kcal über deinem Tagesziel.`;
+          } else {
+            floorAlert.style.display = 'none';
+          }
+        } else {
+          document.getElementById('mKcalNumbers').innerHTML = `${fmt(totals.kcal, 0)} <span class="muted">/ – kcal</span>`;
+          setBar('mKcalBar', 0, 'fill-blue');
+          document.getElementById('mKcalDiff').textContent = 'Gewicht eintragen für Sollwert';
+          document.getElementById('mKcalDeficit').textContent = 'Aktuelles Defizit: –';
+          floorAlert.style.display = 'none';
+        }
+
+        // Eiweiß (konstant 110–135 g)
+        const protPct = (totals.protein / t.proteinMax) * 100;
+        let protColor = 'fill-blue';
+        let protBadge = '';
+        if (totals.protein >= t.proteinMin) {
+          protColor = 'fill-green';
+          protBadge = '<span class="badge badge-green">Ziel erreicht</span>';
+        } else if (totals.protein >= t.proteinMin * 0.75) {
+          protColor = 'fill-amber';
+          protBadge = `<span class="badge badge-amber">Noch ${fmt(t.proteinMin - totals.protein, 0)} g bis Min.</span>`;
+        } else {
+          protBadge = `<span class="badge badge-blue">Noch ${fmt(t.proteinMin - totals.protein, 0)} g bis 110 g</span>`;
+        }
+        document.getElementById('mProteinNumbers').innerHTML =
+          `${fmt(totals.protein, 1)} g <span class="muted">/ 110–135 g</span>`;
+        setBar('mProteinBar', protPct, protColor);
+        document.getElementById('mProteinBadge').innerHTML = protBadge;
+
+        // Fett 1: Gesamt
+        if (t.hasWeight && t.fatTarget > 0) {
+          const fatPct = (totals.fat / t.fatTarget) * 100;
+          let fatColor = 'fill-blue';
+          let fatBadge = '';
+          if (totals.fat > t.fatTarget * 1.1) {
+            fatColor = 'fill-red';
+            fatBadge = '<span class="badge badge-red">Über Soll</span>';
+          } else if (totals.fat >= t.fatTarget * 0.75) {
+            fatColor = 'fill-green';
+            fatBadge = '<span class="badge badge-green">Im Bereich</span>';
+          }
+          document.getElementById('mFatNumbers').innerHTML =
+            `${fmt(totals.fat, 1)} g <span class="muted">/ ${fmt(t.fatTarget, 0)} g</span>`;
+          setBar('mFatBar', fatPct, fatColor);
+          document.getElementById('mFatBadge').innerHTML = fatBadge;
+        } else {
+          document.getElementById('mFatNumbers').innerHTML = `${fmt(totals.fat, 1)} g <span class="muted">/ –</span>`;
+          setBar('mFatBar', 0, 'fill-blue');
+          document.getElementById('mFatBadge').innerHTML = '';
+        }
+
+        // Fett 2: Gesättigte FS (grün darunter, rot darüber)
+        if (t.hasWeight && t.satFatMax > 0) {
+          const satPct = (totals.satFat / t.satFatMax) * 100;
+          const isOver = totals.satFat > t.satFatMax;
+          document.getElementById('mSatFatNumbers').innerHTML =
+            `${fmt(totals.satFat, 1)} g <span class="muted">/ max. ${fmt(t.satFatMax, 0)} g</span>`;
+          setBar('mSatFatBar', satPct, isOver ? 'fill-red' : 'fill-green');
+          document.getElementById('mSatFatBadge').innerHTML = isOver
+            ? '<span class="badge badge-red">Über Grenze</span>'
+            : '<span class="badge badge-green">OK</span>';
+        } else {
+          document.getElementById('mSatFatNumbers').innerHTML = `${fmt(totals.satFat, 1)} g <span class="muted">/ max. –</span>`;
+          setBar('mSatFatBar', 0, 'fill-green');
+          document.getElementById('mSatFatBadge').innerHTML = '';
+        }
+
+        // Fett 3: Ungesättigte FS (grün wenn erreicht)
+        if (t.hasWeight && t.unsatFatTarget > 0) {
+          const unsatPct = (totals.unsatFat / t.unsatFatTarget) * 100;
+          const reached = totals.unsatFat >= t.unsatFatTarget;
+          document.getElementById('mUnsatFatNumbers').innerHTML =
+            `${fmt(totals.unsatFat, 1)} g <span class="muted">/ ${fmt(t.unsatFatTarget, 0)} g</span>`;
+          setBar('mUnsatFatBar', unsatPct, reached ? 'fill-green' : 'fill-blue');
+          document.getElementById('mUnsatFatBadge').innerHTML = reached
+            ? '<span class="badge badge-green">Erreicht</span>'
+            : `<span class="badge badge-blue">Noch ${fmt(t.unsatFatTarget - totals.unsatFat, 1)} g</span>`;
+        } else {
+          document.getElementById('mUnsatFatNumbers').innerHTML = `${fmt(totals.unsatFat, 1)} g <span class="muted">/ –</span>`;
+          setBar('mUnsatFatBar', 0, 'fill-blue');
+          document.getElementById('mUnsatFatBadge').innerHTML = '';
+        }
+
+        // Ballaststoffe (DGE 30 g)
+        const fiberTarget = t.fiberTarget;
+        const fiberReached = totals.fiber >= fiberTarget;
+        document.getElementById('mFiberNumbers').innerHTML =
+          `${fmt(totals.fiber, 1)} g <span class="muted">/ ${fmt(fiberTarget, 0)} g</span>`;
+        setBar('mFiberBar', fiberTarget > 0 ? (totals.fiber / fiberTarget) * 100 : 0, fiberReached ? 'fill-green' : 'fill-blue');
+        document.getElementById('mFiberBadge').innerHTML = fiberReached
+          ? '<span class="badge badge-green">Erreicht</span>'
+          : `<span class="badge badge-blue">Noch ${fmt(Math.max(0, fiberTarget - totals.fiber), 1)} g</span>`;
+
+        // Wasser / Trinkmenge
+        const waterTarget = t.waterTarget;
+        const waterReached = totals.waterMl >= waterTarget;
+        document.getElementById('mWaterNumbers').innerHTML =
+          `${fmt(totals.waterMl, 0)} ml <span class="muted">/ ${fmt(waterTarget, 0)} ml</span>`;
+        setBar('mWaterBar', waterTarget > 0 ? (totals.waterMl / waterTarget) * 100 : 0, waterReached ? 'fill-green' : 'fill-teal');
+        document.getElementById('mWaterBadge').innerHTML = waterReached
+          ? '<span class="badge badge-green">Erreicht</span>'
+          : `<span class="badge badge-teal">Noch ${fmt(Math.max(0, waterTarget - totals.waterMl), 0)} ml</span>`;
+
+        // Omega-3 EPA & DHA
+        const epaTarget = t.epaTarget;
+        const dhaTarget = t.dhaTarget;
+        document.getElementById('mEpaNumbers').innerHTML =
+          `${fmt(totals.epaMg, 0)} mg <span class="muted">/ ${epaTarget > 0 ? fmt(epaTarget, 0) + ' mg' : '–'}</span>`;
+        if (epaTarget > 0) {
+          const epaReached = totals.epaMg >= epaTarget;
+          setBar('mEpaBar', (totals.epaMg / epaTarget) * 100, epaReached ? 'fill-green' : 'fill-blue');
+          document.getElementById('mEpaBadge').innerHTML = epaReached
+            ? '<span class="badge badge-green">Erreicht</span>'
+            : `<span class="badge badge-blue">${fmt(Math.round((totals.epaMg / epaTarget) * 100), 0)} %</span>`;
+        } else {
+          setBar('mEpaBar', 0, 'fill-blue');
+          document.getElementById('mEpaBadge').innerHTML = '';
+        }
+
+        document.getElementById('mDhaNumbers').innerHTML =
+          `${fmt(totals.dhaMg, 0)} mg <span class="muted">/ ${dhaTarget > 0 ? fmt(dhaTarget, 0) + ' mg' : '–'}</span>`;
+        if (dhaTarget > 0) {
+          const dhaReached = totals.dhaMg >= dhaTarget;
+          setBar('mDhaBar', (totals.dhaMg / dhaTarget) * 100, dhaReached ? 'fill-green' : 'fill-blue');
+          document.getElementById('mDhaBadge').innerHTML = dhaReached
+            ? '<span class="badge badge-green">Erreicht</span>'
+            : `<span class="badge badge-blue">${fmt(Math.round((totals.dhaMg / dhaTarget) * 100), 0)} %</span>`;
+        } else {
+          setBar('mDhaBar', 0, 'fill-blue');
+          document.getElementById('mDhaBadge').innerHTML = '';
+        }
+
+        // Reine Ist-Werte (Ballaststoffe jetzt oben mit Soll-Balken)
+        document.getElementById('infoCarbs').textContent = `${fmt(totals.carbs, 1)} g`;
+        document.getElementById('infoSugar').textContent = `${fmt(totals.sugar, 1)} g`;
+      }
+
+      function renderEntriesTab() {
+        const container = document.getElementById('mealsContainer');
+        const day = state.days[currentDate] || { entries: [], omegaLogs: [], waterLogs: [] };
+        const prevDate = shiftDateISO(currentDate, -1);
+        const prevDay = state.days[prevDate];
+
+        container.innerHTML = '';
+
+        for (const meal of MEALS) {
+          const items = (day.entries || []).filter(e => e.meal === meal.key);
+          const sub = items.reduce((acc, e) => {
+            acc.kcal += num(e.kcal);
+            acc.protein += num(e.protein);
+            acc.fat += num(e.fat);
+            acc.carbs += num(e.carbs);
+            return acc;
+          }, { kcal: 0, protein: 0, fat: 0, carbs: 0 });
+
+          const hasPrevMeal = prevDay && (prevDay.entries || []).some(e => e.meal === meal.key);
+
+          const card = document.createElement('div');
+          card.className = 'card';
+
+          card.innerHTML = `
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">${meal.icon} ${meal.label}</h2>
+                <div class="meal-summary">
+                  ${fmt(sub.kcal, 0)} kcal · E ${fmt(sub.protein, 1)} g · F ${fmt(sub.fat, 1)} g · KH ${fmt(sub.carbs, 1)} g
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                ${hasPrevMeal ? `<button class="btn btn-sm btn-soft" data-copy-prev="${meal.key}" type="button">Vom Vortag</button>` : ''}
+                <button class="btn btn-sm btn-primary" data-add-meal="${meal.key}" type="button">+ Eintrag</button>
+              </div>
+            </div>
+          `;
+
+          if (items.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'empty-hint';
+            empty.textContent = 'Noch keine Einträge.';
+            card.appendChild(empty);
+          } else {
+            const list = document.createElement('div');
+            list.className = 'entry-list';
+            for (const item of items) {
+              const unsat = Math.max(0, num(item.fat) - num(item.satFat));
+              const unitLabel = item.unit === 'l'
+                ? `${fmt(num(item.amount), 2)} l (${fmt(num(item.amount) * 1000, 0)} ml)`
+                : item.unit === 'piece'
+                  ? `${fmt(num(item.amount), 2)} Stk./Port.`
+                  : `${fmt(num(item.amount), 1)} ${item.unit}`;
+
+              const row = document.createElement('div');
+              row.className = 'entry-item';
+              row.innerHTML = `
+                <div class="entry-main">
+                  <div class="entry-name">${escapeHtml(item.name)} <span style="font-weight:500; color:var(--text-muted);">(${unitLabel})</span></div>
+                  <div class="entry-meta">
+                    <strong>${fmt(num(item.kcal), 0)} kcal</strong> · E ${fmt(num(item.protein), 1)} g · F ${fmt(num(item.fat), 1)} g (ges. ${fmt(num(item.satFat), 1)} / unges. ${fmt(unsat, 1)}) · KH ${fmt(num(item.carbs), 1)} g (Zucker ${fmt(num(item.sugar), 1)} g) · Ballastst. ${fmt(num(item.fiber), 1)} g
+                  </div>
+                </div>
+                <div class="entry-actions">
+                  <button class="btn btn-sm btn-soft" data-edit-entry="${item.id}" type="button" title="Bearbeiten">✎</button>
+                  <button class="btn btn-sm btn-danger" data-del-entry="${item.id}" type="button" title="Löschen">✕</button>
+                </div>
+              `;
+              list.appendChild(row);
+            }
+            card.appendChild(list);
+          }
+
+          container.appendChild(card);
+        }
+
+        // Bind meal buttons
+        container.querySelectorAll('[data-add-meal]').forEach(btn => {
+          btn.addEventListener('click', () => openEntryModal({ meal: btn.dataset.addMeal }));
+        });
+        container.querySelectorAll('[data-copy-prev]').forEach(btn => {
+          btn.addEventListener('click', () => copyMealFromPreviousDay(btn.dataset.copyPrev));
+        });
+        container.querySelectorAll('[data-edit-entry]').forEach(btn => {
+          btn.addEventListener('click', () => editEntryById(btn.dataset.editEntry));
+        });
+        container.querySelectorAll('[data-del-entry]').forEach(btn => {
+          btn.addEventListener('click', () => deleteEntryById(btn.dataset.delEntry));
+        });
+
+        renderWaterSection();
+        renderOmegaSection();
+        renderGlp1Section();
+      }
+
+      function renderWaterSection() {
+        const target = num(state.settings.targetWaterMl) || 2000;
+        const day = state.days[currentDate] || { waterLogs: [] };
+        const logs = day.waterLogs || [];
+        const totalMl = logs.reduce((sum, w) => sum + num(w.ml), 0);
+
+        document.getElementById('waterConfigSummary').textContent =
+          `Heute: ${fmt(totalMl, 0)} ml / ${fmt(target, 0)} ml (${fmt(totalMl / 1000, 2)} l)`;
+
+        const logContainer = document.getElementById('waterLogContainer');
+        if (logs.length === 0) {
+          logContainer.innerHTML = '<div class="empty-hint">Heute noch keine Trinkmenge eingetragen.</div>';
+          return;
+        }
+
+        const chips = logs.map(w => {
+          const label = `${fmt(num(w.ml), 0)} ml`;
+          return `
+            <span class="capsule-chip water">
+              <span>${label} · ${escapeHtml(w.time || '–')} Uhr</span>
+              <button type="button" data-del-water="${w.id}" aria-label="Eintrag löschen">×</button>
+            </span>
+          `;
+        }).join('');
+
+        logContainer.innerHTML = `<div class="capsule-chips">${chips}</div>`;
+        logContainer.querySelectorAll('[data-del-water]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const d = ensureDay(currentDate);
+            d.waterLogs = d.waterLogs.filter(x => x.id !== btn.dataset.delWater);
+            saveState();
+            renderAll();
+            showToast('Trinkmenge entfernt');
+          });
+        });
+      }
+
+      function renderOmegaSection() {
+        const cfg = state.omegaConfig;
+        ['omegaEpaInput', 'omegaDhaInput', 'omegaFatInput'].forEach((id, i) => {
+          const el = document.getElementById(id);
+          const vals = [cfg.epaMg, cfg.dhaMg, cfg.fatG];
+          if (document.activeElement !== el) el.value = vals[i] === '' ? '' : vals[i];
+        });
+
+        const epa = num(cfg.epaMg);
+        const dha = num(cfg.dhaMg);
+        const fat = num(cfg.fatG);
+        const kcalPerCap = fat * 9;
+
+        document.getElementById('omegaKcalPreview').textContent =
+          `Fischöl-Kalorien pro Kapsel: ${fmt(kcalPerCap, 1)} kcal (1 g Öl = 9 kcal; wird als ungesättigtes Fett & kcal gezählt)`;
+
+        if (epa > 0 || dha > 0 || fat > 0) {
+          document.getElementById('omegaConfigSummary').textContent =
+            `Pro Kapsel: ${fmt(epa, 0)} mg EPA · ${fmt(dha, 0)} mg DHA · ${fmt(fat, 1)} g Fett (${fmt(kcalPerCap, 1)} kcal)`;
+        } else {
+          document.getElementById('omegaConfigSummary').textContent =
+            'Bitte Kapsel-Stammdaten einmalig eintragen (unten aufklappen).';
+        }
+
+        const day = state.days[currentDate] || { omegaLogs: [] };
+        const logs = day.omegaLogs || [];
+        const logContainer = document.getElementById('omegaLogContainer');
+
+        if (logs.length === 0) {
+          logContainer.innerHTML = '<div class="empty-hint">Heute noch keine Omega-3-Kapsel eingetragen.</div>';
+          return;
+        }
+
+        const totalEpa = logs.reduce((s, c) => s + num(c.epaMg), 0);
+        const totalDha = logs.reduce((s, c) => s + num(c.dhaMg), 0);
+        const totalFat = logs.reduce((s, c) => s + num(c.fatG), 0);
+        const totalKcal = totalFat * 9;
+
+        const summaryHtml = `
+          <div class="meal-summary" style="margin-bottom:6px;">
+            Heute: <strong>${logs.length} Kapsel${logs.length === 1 ? '' : 'n'}</strong> · ${fmt(totalEpa, 0)} mg EPA · ${fmt(totalDha, 0)} mg DHA · ${fmt(totalFat, 1)} g Fett (${fmt(totalKcal, 0)} kcal)
+          </div>
+        `;
+
+        const chips = logs.map((c, idx) => `
+          <span class="capsule-chip">
+            <span>#${idx + 1} · ${escapeHtml(c.time || '–')} Uhr</span>
+            <button type="button" data-del-cap="${c.id}" aria-label="Kapsel löschen">×</button>
+          </span>
+        `).join('');
+
+        logContainer.innerHTML = summaryHtml + `<div class="capsule-chips">${chips}</div>`;
+        logContainer.querySelectorAll('[data-del-cap]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const d = ensureDay(currentDate);
+            d.omegaLogs = d.omegaLogs.filter(x => x.id !== btn.dataset.delCap);
+            saveState();
+            renderAll();
+            showToast('Kapsel entfernt');
+          });
+        });
+      }
+
+      function renderGlp1Section() {
+        const glp = getDayGlp1(currentDate);
+        const checkEl = document.getElementById('glpInjectedCheck');
+        const rowEl = document.getElementById('glpToggleRow');
+        const detailsEl = document.getElementById('glpShotDetails');
+        const lastShot = getLastInjectionBeforeOrOn(currentDate);
+
+        checkEl.checked = !!glp.injected;
+        rowEl.classList.toggle('checked', !!glp.injected);
+        detailsEl.style.display = glp.injected ? 'grid' : 'none';
+
+        document.getElementById('glpTimeInput').value = glp.time || '';
+        document.getElementById('glpDoseSelect').value = glp.dose || '';
+        document.getElementById('glpNoteInput').value = glp.note || '';
+
+        const hintEl = document.getElementById('glpLastShotHint');
+        if (glp.injected) {
+          hintEl.textContent = glp.time
+            ? `Eingetragen für ${formatShortDateGerman(currentDate)} um ${glp.time} Uhr.`
+            : `Als Spritzentag für ${formatShortDateGerman(currentDate)} markiert.`;
+        } else if (lastShot) {
+          hintEl.textContent = `Letzte eingetragene Spritze: ${formatShortDateGerman(lastShot.date)} (vor ${lastShot.daysAgo} Tag${lastShot.daysAgo === 1 ? '' : 'en'}).`;
+        } else {
+          hintEl.textContent = 'Noch kein Spritzentag eingetragen.';
+        }
+
+        const chipsWrap = document.getElementById('glpEffectChips');
+        chipsWrap.innerHTML = GLP1_EFFECT_OPTIONS.map(label => {
+          const sel = glp.effects.includes(label);
+          return `<button type="button" class="effect-chip ${sel ? 'selected' : ''}" data-glp-effect="${escapeHtml(label)}">${escapeHtml(label)}</button>`;
+        }).join('');
+
+        chipsWrap.querySelectorAll('[data-glp-effect]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const eff = btn.dataset.glpEffect;
+            const d = ensureDay(currentDate);
+            const idx = d.glp1.effects.indexOf(eff);
+            if (idx >= 0) d.glp1.effects.splice(idx, 1);
+            else d.glp1.effects.push(eff);
+            saveState();
+            renderGlp1Section();
+            renderDashboard();
+          });
+        });
+      }
+
+      function renderDatabaseTab() {
+        sortFoodsAZ();
+        const search = (document.getElementById('dbSearch').value || '').trim().toLowerCase();
+        const filtered = state.foods.filter(f => f.name.toLowerCase().includes(search));
+
+        document.getElementById('dbCountSubtitle').textContent =
+          `${state.foods.length} Einträge${search ? ` (${filtered.length} gefunden)` : ''}`;
+
+        const listEl = document.getElementById('dbListContainer');
+        if (state.foods.length === 0) {
+          listEl.innerHTML = '<div class="empty-hint">Deine Lebensmittel-Datenbank ist noch leer. Lege oben dein erstes Lebensmittel an.</div>';
+          return;
+        }
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = '<div class="empty-hint">Keine Treffer für deine Suche.</div>';
+          return;
+        }
+
+        const wrap = document.createElement('div');
+        wrap.className = 'entry-list';
+
+        for (const f of filtered) {
+          const basisLabel = f.basis === '100g' ? 'pro 100 g' : f.basis === '100ml' ? 'pro 100 ml' : 'pro Stück/Portion';
+          const unsat = Math.max(0, num(f.fat) - num(f.satFat));
+          const row = document.createElement('div');
+          row.className = 'entry-item';
+          row.innerHTML = `
+            <div class="entry-main">
+              <div class="entry-name">${escapeHtml(f.name)} <span style="font-weight:500; color:var(--text-muted);">(${basisLabel})</span></div>
+              <div class="entry-meta">
+                <strong>${fmt(num(f.kcal), 0)} kcal</strong> · E ${fmt(num(f.protein), 1)} g · F ${fmt(num(f.fat), 1)} g (ges. ${fmt(num(f.satFat), 1)} / unges. ${fmt(unsat, 1)}) · KH ${fmt(num(f.carbs), 1)} g (Zucker ${fmt(num(f.sugar), 1)} g) · Ballastst. ${fmt(num(f.fiber), 1)} g
+              </div>
+            </div>
+            <div class="entry-actions">
+              <button class="btn btn-sm btn-green" data-quick-add="${f.id}" type="button">+ In Tag</button>
+              <button class="btn btn-sm btn-soft" data-edit-food="${f.id}" type="button" title="Bearbeiten">✎</button>
+              <button class="btn btn-sm btn-danger" data-del-food="${f.id}" type="button" title="Löschen">✕</button>
+            </div>
+          `;
+          wrap.appendChild(row);
+        }
+
+        listEl.innerHTML = '';
+        listEl.appendChild(wrap);
+
+        listEl.querySelectorAll('[data-quick-add]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            openEntryModal({ foodId: btn.dataset.quickAdd });
+          });
+        });
+        listEl.querySelectorAll('[data-edit-food]').forEach(btn => {
+          btn.addEventListener('click', () => startEditFood(btn.dataset.editFood));
+        });
+        listEl.querySelectorAll('[data-del-food]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const food = state.foods.find(x => x.id === btn.dataset.delFood);
+            if (!food) return;
+            if (!confirm(`"${food.name}" wirklich aus der Datenbank löschen?`)) return;
+            state.foods = state.foods.filter(x => x.id !== food.id);
+            saveState();
+            renderDatabaseTab();
+            showToast('Lebensmittel gelöscht');
+          });
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // ==================== ENTRY MODAL LOGIC ====================
+      function populateEntryDbSelect(selectedId) {
+        sortFoodsAZ();
+        const sel = document.getElementById('entryDbSelect');
+        if (state.foods.length === 0) {
+          sel.innerHTML = '<option value="">– Datenbank ist noch leer –</option>';
+          return;
+        }
+        sel.innerHTML = state.foods.map(f => {
+          const b = f.basis === '100g' ? '100 g' : f.basis === '100ml' ? '100 ml' : 'Stück/Port.';
+          return `<option value="${f.id}">${escapeHtml(f.name)} (${b})</option>`;
+        }).join('');
+        if (selectedId) sel.value = selectedId;
+      }
+
+      function setEntrySource(mode) {
+        entrySourceMode = mode;
+        document.querySelectorAll('#entrySourceSwitch button').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.source === mode);
+        });
+        document.getElementById('entryDbSection').style.display = mode === 'db' ? 'block' : 'none';
+        document.getElementById('entryCustomNameSection').style.display = mode === 'custom' ? 'block' : 'none';
+        document.getElementById('entryCustomName').required = (mode === 'custom');
+
+        if (mode === 'db') {
+          recalcFromSelectedFood(true);
+        } else {
+          updateEntryUnsatPreview();
+          updateEntryUnitInfo();
+        }
+      }
+
+      function recalcFromSelectedFood(adjustDefaultUnit = false) {
+        if (entrySourceMode !== 'db') return;
+        const foodId = document.getElementById('entryDbSelect').value;
+        const food = state.foods.find(f => f.id === foodId);
+        if (!food) return;
+
+        const unitEl = document.getElementById('entryUnit');
+        if (adjustDefaultUnit) {
+          if (food.basis === '100g') unitEl.value = 'g';
+          else if (food.basis === '100ml') unitEl.value = 'ml';
+          else unitEl.value = 'piece';
+
+          const amtEl = document.getElementById('entryAmount');
+          if (!amtEl.value) {
+            amtEl.value = food.basis === 'piece' ? 1 : 100;
+          }
+        }
+
+        const amount = num(document.getElementById('entryAmount').value);
+        const unit = unitEl.value;
+        let factor = 0;
+
+        if (food.basis === 'piece') {
+          factor = amount;
+        } else {
+          // 100g oder 100ml
+          const normalizedQty = unit === 'l' ? amount * 1000 : amount;
+          factor = normalizedQty / 100;
+        }
+
+        document.getElementById('entryKcal').value = round1(num(food.kcal) * factor);
+        document.getElementById('entryProtein').value = round1(num(food.protein) * factor);
+        document.getElementById('entryCarbs').value = round1(num(food.carbs) * factor);
+        document.getElementById('entrySugar').value = round1(num(food.sugar) * factor);
+        document.getElementById('entryFat').value = round1(num(food.fat) * factor);
+        document.getElementById('entrySatFat').value = round1(num(food.satFat) * factor);
+        document.getElementById('entryFiber').value = round1(num(food.fiber) * factor);
+
+        updateEntryUnsatPreview();
+        updateEntryUnitInfo();
+      }
+
+      function round1(n) {
+        return Math.round(n * 10) / 10;
+      }
+
+      function updateEntryUnsatPreview() {
+        const fat = num(document.getElementById('entryFat').value);
+        const sat = num(document.getElementById('entrySatFat').value);
+        const unsat = Math.max(0, fat - sat);
+        document.getElementById('entryUnsatPreview').value = `${fmt(unsat, 1)} g`;
+      }
+
+      function updateEntryUnitInfo() {
+        const unit = document.getElementById('entryUnit').value;
+        const amt = num(document.getElementById('entryAmount').value);
+        const info = document.getElementById('entryUnitInfo');
+        if (unit === 'l' && amt > 0) {
+          info.textContent = `Automatische Umrechnung: ${fmt(amt, 2)} Liter = ${fmt(amt * 1000, 0)} ml`;
+        } else {
+          info.textContent = '';
+        }
+      }
+
+      function openEntryModal(opts = {}) {
+        document.getElementById('entryForm').reset();
+        document.getElementById('entryEditId').value = '';
+        document.getElementById('entryModalTitle').textContent = 'Eintrag hinzufügen';
+        document.getElementById('entryMeal').value = opts.meal || 'breakfast';
+
+        populateEntryDbSelect(opts.foodId);
+
+        if (opts.foodId) {
+          const food = state.foods.find(f => f.id === opts.foodId);
+          document.getElementById('entryAmount').value = food && food.basis === 'piece' ? 1 : 100;
+          setEntrySource('db');
+        } else if (state.foods.length > 0) {
+          const firstFood = state.foods[0];
+          document.getElementById('entryAmount').value = firstFood && firstFood.basis === 'piece' ? 1 : 100;
+          setEntrySource('db');
+        } else {
+          document.getElementById('entryAmount').value = 100;
+          setEntrySource('custom');
+        }
+
+        document.getElementById('entryModalBackdrop').classList.add('open');
+      }
+
+      function editEntryById(id) {
+        const day = state.days[currentDate];
+        if (!day) return;
+        const entry = day.entries.find(e => e.id === id);
+        if (!entry) return;
+
+        document.getElementById('entryModalTitle').textContent = 'Eintrag bearbeiten';
+        document.getElementById('entryEditId').value = entry.id;
+        document.getElementById('entryMeal').value = entry.meal;
+        populateEntryDbSelect();
+        setEntrySource('custom');
+
+        document.getElementById('entryCustomName').value = entry.name;
+        document.getElementById('entryAmount').value = entry.amount;
+        document.getElementById('entryUnit').value = entry.unit || 'g';
+        document.getElementById('entryKcal').value = entry.kcal;
+        document.getElementById('entryProtein').value = entry.protein;
+        document.getElementById('entryCarbs').value = entry.carbs;
+        document.getElementById('entrySugar').value = entry.sugar;
+        document.getElementById('entryFat').value = entry.fat;
+        document.getElementById('entrySatFat').value = entry.satFat;
+        document.getElementById('entryFiber').value = entry.fiber;
+        updateEntryUnsatPreview();
+        updateEntryUnitInfo();
+
+        document.getElementById('entryModalBackdrop').classList.add('open');
+      }
+
+      function deleteEntryById(id) {
+        const day = ensureDay(currentDate);
+        day.entries = day.entries.filter(e => e.id !== id);
+        saveState();
+        renderAll();
+        showToast('Eintrag gelöscht');
+      }
+
+      function copyMealFromPreviousDay(mealKey) {
+        const prevDate = shiftDateISO(currentDate, -1);
+        const prevDay = state.days[prevDate];
+        if (!prevDay) return;
+        const prevItems = (prevDay.entries || []).filter(e => e.meal === mealKey);
+        if (prevItems.length === 0) return;
+
+        const today = ensureDay(currentDate);
+        for (const item of prevItems) {
+          today.entries.push(Object.assign({}, item, { id: uid() }));
+        }
+        saveState();
+        renderAll();
+        showToast(`${prevItems.length} Eintrag/Einträge vom Vortag übernommen`);
+      }
+
+      function closeEntryModal() {
+        document.getElementById('entryModalBackdrop').classList.remove('open');
+      }
+
+      // ==================== DATABASE FORM LOGIC ====================
+      function updateDbUnsatPreview() {
+        const fat = num(document.getElementById('dbFat').value);
+        const sat = num(document.getElementById('dbSatFat').value);
+        document.getElementById('dbUnsatPreview').value = `${fmt(Math.max(0, fat - sat), 1)} g`;
+      }
+
+      function startEditFood(id) {
+        const food = state.foods.find(f => f.id === id);
+        if (!food) return;
+        document.getElementById('dbEditId').value = food.id;
+        document.getElementById('dbName').value = food.name;
+        document.getElementById('dbBasis').value = food.basis;
+        document.getElementById('dbKcal').value = food.kcal;
+        document.getElementById('dbProtein').value = food.protein;
+        document.getElementById('dbCarbs').value = food.carbs;
+        document.getElementById('dbSugar').value = food.sugar;
+        document.getElementById('dbFat').value = food.fat;
+        document.getElementById('dbSatFat').value = food.satFat;
+        document.getElementById('dbFiber').value = food.fiber;
+        updateDbUnsatPreview();
+
+        document.getElementById('dbFormTitle').textContent = 'Lebensmittel bearbeiten';
+        document.getElementById('btnDbSave').textContent = 'Änderungen speichern';
+        document.getElementById('btnDbCancelEdit').style.display = 'inline-flex';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function resetDbForm() {
+        document.getElementById('dbForm').reset();
+        document.getElementById('dbEditId').value = '';
+        document.getElementById('dbFormTitle').textContent = 'Neues Lebensmittel anlegen';
+        document.getElementById('btnDbSave').textContent = 'Speichern (A–Z)';
+        document.getElementById('btnDbCancelEdit').style.display = 'none';
+        updateDbUnsatPreview();
+      }
+
+      // ==================== EVENT LISTENERS ====================
+      // Navigation Tabs
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.dataset.tab;
+          document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
+          document.querySelectorAll('.tab-panel').forEach(p => {
+            p.classList.toggle('active', p.id === `tab-${activeTab}`);
+          });
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        });
+      });
+
+      // Date Navigation
+      document.getElementById('btnPrevDay').addEventListener('click', () => {
+        currentDate = shiftDateISO(currentDate, -1);
+        renderAll();
+      });
+      document.getElementById('btnNextDay').addEventListener('click', () => {
+        currentDate = shiftDateISO(currentDate, 1);
+        renderAll();
+      });
+      document.getElementById('btnToday').addEventListener('click', () => {
+        currentDate = todayISO();
+        renderAll();
+      });
+      document.getElementById('datePicker').addEventListener('change', (e) => {
+        if (e.target.value) {
+          currentDate = e.target.value;
+          renderAll();
+        }
+      });
+
+      // Dashboard Settings
+      function bindSettingInput(id, key, allowEmpty = false) {
+        document.getElementById(id).addEventListener('input', (e) => {
+          const raw = e.target.value.trim();
+          state.settings[key] = (allowEmpty && raw === '') ? '' : num(raw);
+          saveState();
+          renderDashboard();
+          renderWaterSection();
+        });
+      }
+
+      bindSettingInput('inputWeight', 'weightKg', true);
+      bindSettingInput('inputHeight', 'heightCm');
+      bindSettingInput('inputAge', 'age');
+      bindSettingInput('inputTargetWeight', 'targetWeightKg');
+      bindSettingInput('inputSportBonus', 'sportBonusKcal');
+      bindSettingInput('inputDeficit', 'deficitKcal');
+      bindSettingInput('inputMinKcal', 'minKcalFloor');
+      bindSettingInput('inputTargetFiber', 'targetFiberG');
+      bindSettingInput('inputTargetWater', 'targetWaterMl');
+      bindSettingInput('inputTargetEpa', 'targetEpaMg');
+      bindSettingInput('inputTargetDha', 'targetDhaMg');
+
+      document.querySelectorAll('#modeSwitch button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.settings.mode = btn.dataset.mode;
+          saveState();
+          renderDashboard();
+        });
+      });
+
+      document.querySelectorAll('#activitySwitch button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.settings.activity = btn.dataset.activity;
+          saveState();
+          renderDashboard();
+        });
+      });
+
+      // Freie Wassermenge in ml (Reiter 1 & Reiter 2) – mit Uhrzeitstempel
+      document.querySelectorAll('[data-water-form]').forEach(form => {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = form.querySelector('input[type="number"]');
+          const ml = Math.round(num(input.value));
+          if (ml <= 0) {
+            showToast('Bitte eine Menge in ml eingeben');
+            input.focus();
+            return;
+          }
+          const day = ensureDay(currentDate);
+          day.waterLogs.push({
+            id: uid(),
+            ml,
+            time: nowTimeStr()
+          });
+          input.value = '';
+          saveState();
+          renderAll();
+          showToast(`+${fmt(ml, 0)} ml Wasser eingetragen`);
+        });
+      });
+
+      // GLP-1 Injection Checkbox & Fields
+      document.getElementById('glpInjectedCheck').addEventListener('change', (e) => {
+        const d = ensureDay(currentDate);
+        d.glp1.injected = !!e.target.checked;
+        if (d.glp1.injected && !d.glp1.time) {
+          d.glp1.time = nowTimeStr();
+        }
+        saveState();
+        renderDateHeader();
+        renderDashboard();
+        renderGlp1Section();
+        showToast(d.glp1.injected ? 'Spritzentag markiert' : 'Spritzentag entfernt');
+      });
+
+      document.getElementById('glpTimeInput').addEventListener('input', (e) => {
+        const d = ensureDay(currentDate);
+        d.glp1.time = e.target.value;
+        saveState();
+        renderDateHeader();
+        renderDashboard();
+      });
+
+      document.getElementById('glpDoseSelect').addEventListener('change', (e) => {
+        const d = ensureDay(currentDate);
+        d.glp1.dose = e.target.value;
+        saveState();
+        renderDateHeader();
+        renderDashboard();
+      });
+
+      document.getElementById('glpNoteInput').addEventListener('input', (e) => {
+        const d = ensureDay(currentDate);
+        d.glp1.note = e.target.value;
+        saveState();
+      });
+
+      // Omega-3 Settings & Tap Log
+      ['omegaEpaInput', 'omegaDhaInput', 'omegaFatInput'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          const epaRaw = document.getElementById('omegaEpaInput').value.trim();
+          const dhaRaw = document.getElementById('omegaDhaInput').value.trim();
+          const fatRaw = document.getElementById('omegaFatInput').value.trim();
+          state.omegaConfig.epaMg = epaRaw === '' ? '' : num(epaRaw);
+          state.omegaConfig.dhaMg = dhaRaw === '' ? '' : num(dhaRaw);
+          state.omegaConfig.fatG = fatRaw === '' ? '' : num(fatRaw);
+          saveState();
+          renderOmegaSection();
+        });
+      });
+
+      document.getElementById('btnAddCapsule').addEventListener('click', () => {
+        const epa = num(state.omegaConfig.epaMg);
+        const dha = num(state.omegaConfig.dhaMg);
+        const fat = num(state.omegaConfig.fatG);
+        if (epa === 0 && dha === 0 && fat === 0) {
+          document.getElementById('omegaSettingsDetails').open = true;
+          showToast('Bitte zuerst Kapsel-Stammdaten eintragen');
+          return;
+        }
+        const day = ensureDay(currentDate);
+        day.omegaLogs.push({
+          id: uid(),
+          time: nowTimeStr(),
+          epaMg: epa,
+          dhaMg: dha,
+          fatG: fat
+        });
+        saveState();
+        renderAll();
+        showToast('Omega-3 Kapsel eingetragen');
+      });
+
+      // Entry Modal Events
+      document.getElementById('btnCloseEntryModal').addEventListener('click', closeEntryModal);
+      document.getElementById('btnCancelEntryModal').addEventListener('click', closeEntryModal);
+      document.getElementById('entryModalBackdrop').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) closeEntryModal();
+      });
+
+      document.querySelectorAll('#entrySourceSwitch button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.source === 'db' && state.foods.length === 0) {
+            showToast('Datenbank ist noch leer – bitte frei eintragen oder erst anlegen');
+            return;
+          }
+          setEntrySource(btn.dataset.source);
+        });
+      });
+
+      document.getElementById('entryDbSelect').addEventListener('change', () => recalcFromSelectedFood(true));
+      document.getElementById('entryAmount').addEventListener('input', () => {
+        if (entrySourceMode === 'db') recalcFromSelectedFood(false);
+        else updateEntryUnitInfo();
+      });
+      document.getElementById('entryUnit').addEventListener('change', () => {
+        if (entrySourceMode === 'db') recalcFromSelectedFood(false);
+        else updateEntryUnitInfo();
+      });
+      document.getElementById('entryFat').addEventListener('input', updateEntryUnsatPreview);
+      document.getElementById('entrySatFat').addEventListener('input', updateEntryUnsatPreview);
+
+      document.getElementById('entryForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('entryEditId').value;
+        const meal = document.getElementById('entryMeal').value;
+        const amount = num(document.getElementById('entryAmount').value);
+        const unit = document.getElementById('entryUnit').value;
+
+        let name = '';
+        if (entrySourceMode === 'db') {
+          const food = state.foods.find(f => f.id === document.getElementById('entryDbSelect').value);
+          if (!food) {
+            showToast('Bitte ein Lebensmittel auswählen');
+            return;
+          }
+          name = food.name;
+        } else {
+          name = document.getElementById('entryCustomName').value.trim();
+          if (!name) {
+            showToast('Bitte eine Bezeichnung eingeben');
+            return;
+          }
+        }
+
+        const entryData = {
+          id: editId || uid(),
+          meal,
+          name,
+          amount,
+          unit,
+          kcal: num(document.getElementById('entryKcal').value),
+          protein: num(document.getElementById('entryProtein').value),
+          carbs: num(document.getElementById('entryCarbs').value),
+          sugar: num(document.getElementById('entrySugar').value),
+          fat: num(document.getElementById('entryFat').value),
+          satFat: num(document.getElementById('entrySatFat').value),
+          fiber: num(document.getElementById('entryFiber').value)
+        };
+
+        const day = ensureDay(currentDate);
+        if (editId) {
+          const idx = day.entries.findIndex(x => x.id === editId);
+          if (idx >= 0) day.entries[idx] = entryData;
+          else day.entries.push(entryData);
+        } else {
+          day.entries.push(entryData);
+        }
+
+        saveState();
+        closeEntryModal();
+        renderAll();
+        showToast(editId ? 'Eintrag aktualisiert' : 'Eintrag gespeichert');
+      });
+
+      // Database Form Events
+      document.getElementById('dbFat').addEventListener('input', updateDbUnsatPreview);
+      document.getElementById('dbSatFat').addEventListener('input', updateDbUnsatPreview);
+      document.getElementById('dbSearch').addEventListener('input', renderDatabaseTab);
+      document.getElementById('btnDbCancelEdit').addEventListener('click', resetDbForm);
+
+      document.getElementById('dbForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('dbEditId').value;
+        const name = document.getElementById('dbName').value.trim();
+        if (!name) return;
+
+        const foodObj = {
+          id: editId || uid(),
+          name,
+          basis: document.getElementById('dbBasis').value,
+          kcal: num(document.getElementById('dbKcal').value),
+          protein: num(document.getElementById('dbProtein').value),
+          carbs: num(document.getElementById('dbCarbs').value),
+          sugar: num(document.getElementById('dbSugar').value),
+          fat: num(document.getElementById('dbFat').value),
+          satFat: num(document.getElementById('dbSatFat').value),
+          fiber: num(document.getElementById('dbFiber').value)
+        };
+
+        if (editId) {
+          const idx = state.foods.findIndex(f => f.id === editId);
+          if (idx >= 0) state.foods[idx] = foodObj;
+        } else {
+          state.foods.push(foodObj);
+        }
+
+        sortFoodsAZ();
+        saveState();
+        resetDbForm();
+        renderDatabaseTab();
+        showToast(editId ? 'Lebensmittel aktualisiert' : 'In Datenbank gespeichert (A–Z)');
+      });
+
+      // JSON Export / Import
+      document.getElementById('btnExport').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ernaehrungstagebuch-glp1-backup-${todayISO()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Backup exportiert');
+      });
+
+      document.getElementById('btnImportTrigger').addEventListener('click', () => {
+        document.getElementById('importFileInput').click();
+      });
+
+      document.getElementById('importFileInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed || typeof parsed !== 'object' || !parsed.settings) {
+              throw new Error('Ungültiges Format');
+            }
+            if (!confirm('Vorhandene Daten durch das ausgewählte JSON-Backup ersetzen?')) {
+              return;
+            }
+            const def = defaultState();
+            state = {
+              settings: Object.assign({}, def.settings, parsed.settings || {}),
+              omegaConfig: Object.assign({}, def.omegaConfig, parsed.omegaConfig || {}),
+              foods: Array.isArray(parsed.foods) ? parsed.foods : [],
+              days: parsed.days && typeof parsed.days === 'object' ? parsed.days : {}
+            };
+            saveState();
+            renderAll();
+            showToast('Backup erfolgreich importiert');
+          } catch (err) {
+            alert('Fehler beim Importieren: Die Datei ist kein gültiges Ernährungstagebuch-Backup.');
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Initial Render
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
