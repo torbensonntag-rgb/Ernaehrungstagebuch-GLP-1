@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-  <!-- Ernährungstagebuch GLP-1 v5 (Backup-Menü) -->
+  <!-- Ernährungstagebuch GLP-1 v7 (Medis mit editierbarer Uhrzeit + Omega-3-Verknüpfung + Backup-Menü) -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Ernährung">
-  <title>Ernährungstagebuch (GLP-1 · v5)</title>
+  <title>Ernährungstagebuch (GLP-1 · v7)</title>
   <style>
     :root {
       --bg: #f3f5f8;
@@ -767,27 +767,224 @@
       padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
     }
 
+    /* Medis & Supplements Dashboard Bar & Checklist */
+    .meds-dash-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .meds-dash-card:hover {
+      border-color: var(--primary);
+    }
+
+    .meds-dash-card.all-done {
+      background: var(--green-soft);
+      border-color: #b7e4c7;
+    }
+
+    .meds-dash-left {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .meds-dash-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .meds-dash-title {
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: var(--text);
+    }
+
+    .meds-dash-count {
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--primary);
+    }
+
+    .meds-dash-card.all-done .meds-dash-count {
+      color: var(--green);
+    }
+
+    .med-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .med-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .med-item-row.checked {
+      border-color: #a7dfc0;
+      background: var(--green-soft);
+    }
+
+    .med-check-area {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .med-check-area input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      margin: 1px 0 0;
+      accent-color: var(--green);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .med-text-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .med-item-name {
+      font-weight: 700;
+      font-size: 0.94rem;
+      word-break: break-word;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .med-item-row.checked .med-item-name-text {
+      text-decoration: line-through;
+      color: #166534;
+    }
+
+    .med-main-col {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .med-item-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .med-time-edit-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-left: 33px;
+      margin-top: 6px;
+      font-size: 0.82rem;
+      color: #166534;
+      font-weight: 600;
+    }
+
+    .med-time-input {
+      width: auto !important;
+      padding: 4px 8px !important;
+      font-size: 16px !important;
+      font-weight: 700;
+      color: #14532d;
+      background: #ffffff;
+      border: 1px solid #86d3a7;
+      border-radius: 8px;
+      min-height: 32px;
+      line-height: 1.2;
+    }
+
+    .med-time-omega-hint {
+      font-size: 0.78rem;
+      color: var(--teal);
+      font-weight: 600;
+    }
+
+    .med-note-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .med-note-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--amber-soft);
+      border: 1px solid #f5d8a8;
+      color: #6b3f04;
+    }
+
+    .med-note-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.9rem;
+      font-weight: 500;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
     .bottom-nav-inner {
       max-width: 920px;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
     }
 
     .nav-btn {
       border: none;
       background: transparent;
-      padding: 8px 6px;
+      padding: 8px 4px;
       border-radius: 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 3px;
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       font-weight: 700;
       color: var(--text-muted);
       cursor: pointer;
+      min-width: 0;
+    }
+
+    @media (max-width: 440px) {
+      .nav-btn {
+        font-size: 0.66rem;
+        padding: 7px 2px;
+      }
     }
 
     .nav-btn .icon {
@@ -886,7 +1083,7 @@
         <h1 class="app-title">
           🥗 Ernährungstagebuch
           <span class="glp-pill">GLP-1</span>
-          <span class="version-pill" aria-label="Version 5">v5</span>
+          <span class="version-pill" aria-label="Version 7">v7</span>
         </h1>
         <div class="backup-actions">
           <button class="btn btn-sm btn-soft" id="btnBackupMenu" type="button">Backup</button>
@@ -914,6 +1111,9 @@
     <section id="tab-dashboard" class="tab-panel active">
       <!-- Dezente GLP-1 Tagesinfo (Spritzentag / letzte Spritze / Wirkung) -->
       <div class="glp-dash-bar" id="glpDashBar" style="display:none;"></div>
+
+      <!-- Medis & Supplements Schnellstatus auf einen Blick -->
+      <div class="meds-dash-card" id="medsDashCard" role="button" tabindex="0" aria-label="Medikamente und Supplements öffnen"></div>
 
       <!-- Steuerung oben -->
       <div class="card">
@@ -1319,7 +1519,48 @@
       </div>
     </section>
 
-    <!-- ==================== REITER 3: LEBENSMITTEL-DATENBANK (A–Z) ==================== -->
+    <!-- ==================== REITER 3: MEDIS & SUPPLEMENTS ==================== -->
+    <section id="tab-meds" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">💊 Medikamente &amp; Supplements</h2>
+            <p class="card-subtitle">Einmal eintragen, jeden Tag abhaken – beliebig erweiterbar und jederzeit änderbar.</p>
+          </div>
+          <span id="medsTabProgressBadge"></span>
+        </div>
+
+        <div class="metric-box">
+          <div class="metric-top">
+            <span class="metric-name">Tagesfortschritt</span>
+            <span class="metric-numbers" id="medsTabNumbers">0 <span class="muted">/ 0 abgehakt</span></span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill fill-blue" id="medsTabBar" style="width:0%"></div>
+          </div>
+          <div class="metric-foot">
+            <span id="medsTabHint">Tippe bei den Zeitblöcken unten auf „+ Eintrag“, um deine Liste selbst anzulegen.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 feste Zeitblöcke: Früh, Mittag, Abend, Vorm Schlafengehen -->
+      <div id="medsSlotsContainer"></div>
+
+      <!-- Erweiterbares Feld: Hinweise -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">📌 Hinweise</h2>
+            <p class="card-subtitle">Eigene Merksätze &amp; Regeln (z. B. Ausnahmen an bestimmten Tagen) – beliebig erweiterbar</p>
+          </div>
+          <button class="btn btn-sm btn-primary" id="btnAddMedNote" type="button">+ Hinweis</button>
+        </div>
+        <div id="medsNotesContainer"></div>
+      </div>
+    </section>
+
+    <!-- ==================== REITER 4: LEBENSMITTEL-DATENBANK (A–Z) ==================== -->
     <section id="tab-database" class="tab-panel">
       <div class="card">
         <div class="card-header">
@@ -1416,9 +1657,13 @@
         <span class="icon">🍽️</span>
         <span>Eintragungen</span>
       </button>
+      <button class="nav-btn" data-tab="meds" type="button">
+        <span class="icon">💊</span>
+        <span>Medis</span>
+      </button>
       <button class="nav-btn" data-tab="database" type="button">
         <span class="icon">📚</span>
-        <span>Datenbank A–Z</span>
+        <span>Datenbank</span>
       </button>
     </div>
   </nav>
@@ -1531,6 +1776,70 @@
     </div>
   </div>
 
+  <!-- Modal: Medikament / Supplement anlegen oder bearbeiten -->
+  <div class="modal-backdrop" id="medItemModalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="medItemModalTitle">
+      <div class="modal-header">
+        <h3 class="modal-title" id="medItemModalTitle">Eintrag hinzufügen</h3>
+        <button class="btn btn-sm btn-soft" id="btnCloseMedItemModal" type="button">✕</button>
+      </div>
+      <form id="medItemForm">
+        <input type="hidden" id="medItemEditId">
+
+        <div class="field" style="margin-bottom: 12px;">
+          <label for="medItemSlot">Tageszeit *</label>
+          <select id="medItemSlot">
+            <option value="morning">🌅 Früh</option>
+            <option value="noon">☀️ Mittag</option>
+            <option value="evening">🌙 Abend</option>
+            <option value="bedtime">🛏️ Vorm Schlafengehen</option>
+          </select>
+        </div>
+
+        <div class="field" style="margin-bottom: 12px;">
+          <label for="medItemName">Medikament / Supplement *</label>
+          <input type="text" id="medItemName" required placeholder="z. B. 1× GEN Omega-3 oder 1. halbe Blutdrucktablette">
+        </div>
+
+        <label class="glp-toggle-row" id="medItemOmegaRow" style="margin-bottom: 6px;">
+          <input type="checkbox" id="medItemOmegaCheck">
+          <div class="glp-toggle-text">
+            <div class="glp-toggle-title">🐟 Mit Omega-3-Kapseln verknüpfen</div>
+            <div class="glp-toggle-sub">Setzt automatisch den Haken von Früh bis Abend, wenn du unter „Eintragungen“ auf „+ 1 Kapsel nehmen“ tippst – und zählt beim Abhaken hier umgekehrt 1 Kapsel (Fett, kcal, EPA, DHA) mit.</div>
+          </div>
+        </label>
+
+        <div class="modal-footer">
+          <button class="btn btn-soft" id="btnCancelMedItemModal" type="button">Abbrechen</button>
+          <button class="btn btn-primary" type="submit">Speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Hinweis anlegen oder bearbeiten -->
+  <div class="modal-backdrop" id="medNoteModalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="medNoteModalTitle">
+      <div class="modal-header">
+        <h3 class="modal-title" id="medNoteModalTitle">Hinweis hinzufügen</h3>
+        <button class="btn btn-sm btn-soft" id="btnCloseMedNoteModal" type="button">✕</button>
+      </div>
+      <form id="medNoteForm">
+        <input type="hidden" id="medNoteEditId">
+
+        <div class="field">
+          <label for="medNoteText">Hinweistext *</label>
+          <textarea id="medNoteText" required rows="3" placeholder="z. B. An Tagen ohne WellMix → 3× GEN All-in-One statt 2×."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-soft" id="btnCancelMedNoteModal" type="button">Abbrechen</button>
+          <button class="btn btn-primary" type="submit">Speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal: Backup (Teilen/Speichern & Wiederherstellen) -->
   <div class="modal-backdrop" id="backupModalBackdrop">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
@@ -1564,6 +1873,13 @@
         { key: 'lunch', label: 'Mittagessen', icon: '🍲' },
         { key: 'snack', label: 'Kaffeetrinken / Snack', icon: '🍎' },
         { key: 'dinner', label: 'Abendbrot', icon: '🥪' }
+      ];
+
+      const MED_SLOTS = [
+        { key: 'morning', label: 'Früh', icon: '🌅' },
+        { key: 'noon', label: 'Mittag', icon: '☀️' },
+        { key: 'evening', label: 'Abend', icon: '🌙' },
+        { key: 'bedtime', label: 'Vorm Schlafengehen', icon: '🛏️' }
       ];
 
       const GLP1_EFFECT_OPTIONS = [
@@ -1602,7 +1918,11 @@
             fatG: ''
           },
           foods: [], // Komplett leer beim ersten Start
-          days: {}   // { 'YYYY-MM-DD': { entries: [], omegaLogs: [], waterLogs: [], glp1: {...} } }
+          meds: {
+            items: [], // Komplett leer beim ersten Start: { id, slot, name, isOmega3 }
+            notes: []  // Komplett leer beim ersten Start: { id, text }
+          },
+          days: {}   // { 'YYYY-MM-DD': { entries: [], omegaLogs: [], waterLogs: [], glp1: {...}, medChecks: {} } }
         };
       }
 
@@ -1633,10 +1953,15 @@
             mergedSettings.glp1Migrated = true;
           }
 
+          const parsedMeds = parsed.meds && typeof parsed.meds === 'object' ? parsed.meds : {};
           return {
             settings: mergedSettings,
             omegaConfig: Object.assign({}, def.omegaConfig, parsed.omegaConfig || {}),
             foods: Array.isArray(parsed.foods) ? parsed.foods : [],
+            meds: {
+              items: Array.isArray(parsedMeds.items) ? parsedMeds.items : [],
+              notes: Array.isArray(parsedMeds.notes) ? parsedMeds.notes : []
+            },
             days: parsed.days && typeof parsed.days === 'object' ? parsed.days : {}
           };
         } catch (e) {
@@ -1710,7 +2035,8 @@
             entries: [],
             omegaLogs: [],
             waterLogs: [],
-            glp1: defaultGlp1()
+            glp1: defaultGlp1(),
+            medChecks: {}
           };
         }
         if (!Array.isArray(state.days[iso].entries)) state.days[iso].entries = [];
@@ -1720,7 +2046,61 @@
           state.days[iso].glp1 = defaultGlp1();
         }
         if (!Array.isArray(state.days[iso].glp1.effects)) state.days[iso].glp1.effects = [];
+        if (!state.days[iso].medChecks || typeof state.days[iso].medChecks !== 'object') {
+          state.days[iso].medChecks = {};
+        }
         return state.days[iso];
+      }
+
+      // ==================== MEDIS HELPERS ====================
+      function getSlotMeta(slotKey) {
+        return MED_SLOTS.find(s => s.key === slotKey) || MED_SLOTS[0];
+      }
+
+      function getOrderedOmega3MedItems() {
+        const items = (state.meds && Array.isArray(state.meds.items)) ? state.meds.items : [];
+        const ordered = [];
+        for (const slot of MED_SLOTS) {
+          for (const item of items) {
+            if (item.slot === slot.key && item.isOmega3) {
+              ordered.push(item);
+            }
+          }
+        }
+        return ordered;
+      }
+
+      function getDayMedsStats(iso) {
+        const items = (state.meds && Array.isArray(state.meds.items)) ? state.meds.items : [];
+        const day = state.days[iso];
+        const checks = (day && day.medChecks && typeof day.medChecks === 'object') ? day.medChecks : {};
+        const activeIds = new Set(items.map(i => i.id));
+
+        let total = items.length;
+        let done = 0;
+
+        for (const item of items) {
+          if (checks[item.id] && checks[item.id].checked) done++;
+        }
+
+        // Archivierte (früher abgehakte, später gelöschte) Einträge für vergangene Tage mitzählen
+        for (const [id, rec] of Object.entries(checks)) {
+          if (!activeIds.has(id) && rec && rec.checked) {
+            total++;
+            done++;
+          }
+        }
+
+        return { done, total };
+      }
+
+      function switchTab(tabName) {
+        activeTab = tabName;
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+        document.querySelectorAll('.tab-panel').forEach(p => {
+          p.classList.toggle('active', p.id === `tab-${activeTab}`);
+        });
+        window.scrollTo({ top: 0, behavior: 'instant' });
       }
 
       function getDayGlp1(iso) {
@@ -1900,6 +2280,7 @@
         renderDateHeader();
         renderDashboard();
         renderEntriesTab();
+        renderMedsTab();
         renderDatabaseTab();
       }
 
@@ -1950,6 +2331,35 @@
           glpDashBar.innerHTML = dashParts.join(' · ');
         } else {
           glpDashBar.style.display = 'none';
+        }
+
+        // Medis & Supplements Schnellstatus auf Zusammenfassung
+        const medsCard = document.getElementById('medsDashCard');
+        const medStats = getDayMedsStats(currentDate);
+        const allMedsDone = medStats.total > 0 && medStats.done >= medStats.total;
+        medsCard.classList.toggle('all-done', allMedsDone);
+        if (medStats.total === 0) {
+          medsCard.innerHTML = `
+            <div class="meds-dash-left">
+              <div class="meds-dash-top" style="margin-bottom:0;">
+                <span class="meds-dash-title">💊 Medis &amp; Supplements</span>
+                <span class="badge badge-blue">Noch leer · Einrichten →</span>
+              </div>
+            </div>
+          `;
+        } else {
+          const medPct = Math.round((medStats.done / medStats.total) * 100);
+          medsCard.innerHTML = `
+            <div class="meds-dash-left">
+              <div class="meds-dash-top">
+                <span class="meds-dash-title">💊 Medis &amp; Supplements</span>
+                <span class="meds-dash-count">${medStats.done} von ${medStats.total} abgehakt ${allMedsDone ? '✓' : '→'}</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill ${allMedsDone ? 'fill-green' : 'fill-blue'}" style="width:${Math.min(100, medPct)}%"></div>
+              </div>
+            </div>
+          `;
         }
 
         // Sync Inputs (fokussiertes Feld nicht überschreiben, damit Dezimalzahlen in iOS Safari klappen)
@@ -2355,21 +2765,42 @@
           </div>
         `;
 
-        const chips = logs.map((c, idx) => `
+        const chips = logs.map((c, idx) => {
+          let slotHint = '';
+          if (c.linkedMedId) {
+            const linkedItem = (state.meds && state.meds.items || []).find(m => m.id === c.linkedMedId);
+            const slotKey = linkedItem ? linkedItem.slot : (day.medChecks && day.medChecks[c.linkedMedId] ? day.medChecks[c.linkedMedId].slot : '');
+            if (slotKey) slotHint = ` · ${getSlotMeta(slotKey).label}`;
+          }
+          return `
           <span class="capsule-chip">
-            <span>#${idx + 1} · ${escapeHtml(c.time || '–')} Uhr</span>
+            <span>#${idx + 1}${escapeHtml(slotHint)} · ${escapeHtml(c.time || '–')} Uhr</span>
             <button type="button" data-del-cap="${c.id}" aria-label="Kapsel löschen">×</button>
           </span>
-        `).join('');
+        `;
+        }).join('');
 
         logContainer.innerHTML = summaryHtml + `<div class="capsule-chips">${chips}</div>`;
         logContainer.querySelectorAll('[data-del-cap]').forEach(btn => {
           btn.addEventListener('click', () => {
             const d = ensureDay(currentDate);
-            d.omegaLogs = d.omegaLogs.filter(x => x.id !== btn.dataset.delCap);
+            const capId = btn.dataset.delCap;
+            const removed = d.omegaLogs.find(x => x.id === capId);
+            d.omegaLogs = d.omegaLogs.filter(x => x.id !== capId);
+            let unlinked = false;
+            if (removed && removed.linkedMedId && d.medChecks[removed.linkedMedId]) {
+              delete d.medChecks[removed.linkedMedId];
+              unlinked = true;
+            }
+            for (const [k, rec] of Object.entries(d.medChecks)) {
+              if (rec && rec.linkedOmegaLogId === capId) {
+                delete d.medChecks[k];
+                unlinked = true;
+              }
+            }
             saveState();
             renderAll();
-            showToast('Kapsel entfernt');
+            showToast(unlinked ? 'Kapsel entfernt & Medis-Haken zurückgesetzt' : 'Kapsel entfernt');
           });
         });
       }
@@ -2418,6 +2849,337 @@
             renderDashboard();
           });
         });
+      }
+
+      function renderMedsTab() {
+        const items = (state.meds && Array.isArray(state.meds.items)) ? state.meds.items : [];
+        const notes = (state.meds && Array.isArray(state.meds.notes)) ? state.meds.notes : [];
+        const day = state.days[currentDate];
+        const checks = (day && day.medChecks && typeof day.medChecks === 'object') ? day.medChecks : {};
+        const stats = getDayMedsStats(currentDate);
+
+        // Top Progress Card
+        const pct = stats.total > 0 ? (stats.done / stats.total) * 100 : 0;
+        const allDone = stats.total > 0 && stats.done >= stats.total;
+        document.getElementById('medsTabNumbers').innerHTML =
+          `${stats.done} <span class="muted">/ ${stats.total} abgehakt</span>`;
+        setBar('medsTabBar', pct, allDone ? 'fill-green' : 'fill-blue');
+        document.getElementById('medsTabProgressBadge').innerHTML = stats.total === 0
+          ? '<span class="badge badge-blue">Leer</span>'
+          : allDone
+            ? '<span class="badge badge-green">Alles erledigt ✓</span>'
+            : `<span class="badge badge-blue">Noch ${stats.total - stats.done} offen</span>`;
+
+        const linkedCount = items.filter(i => i.isOmega3).length;
+        document.getElementById('medsTabHint').textContent = stats.total === 0
+          ? 'Tippe bei den Zeitblöcken unten auf „+ Eintrag“, um deine eigene Liste frei anzulegen.'
+          : linkedCount > 0
+            ? `🐟 ${linkedCount} Omega-3-Eintrag/Einträge mit „Eintragungen“ verknüpft (zählt automatisch mit).`
+            : 'Tipp: Bei Omega-3-Kapseln kannst du im Eintrag die Verknüpfung zu „Eintragungen“ aktivieren.';
+
+        // 4 Fixed Slots
+        const slotsWrap = document.getElementById('medsSlotsContainer');
+        slotsWrap.innerHTML = '';
+        const activeIds = new Set(items.map(i => i.id));
+
+        for (const slot of MED_SLOTS) {
+          const slotActiveItems = items.filter(i => i.slot === slot.key);
+          // Archived checked entries for this slot on this day
+          const slotArchived = [];
+          for (const [id, rec] of Object.entries(checks)) {
+            if (!activeIds.has(id) && rec && rec.checked && rec.slot === slot.key) {
+              slotArchived.push({
+                id,
+                slot: slot.key,
+                name: rec.labelSnapshot || 'Archivierter Eintrag',
+                isOmega3: !!rec.isOmega3,
+                archived: true
+              });
+            }
+          }
+
+          const combined = [...slotActiveItems, ...slotArchived];
+          const slotDone = combined.filter(it => checks[it.id] && checks[it.id].checked).length;
+
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.innerHTML = `
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">${slot.icon} ${slot.label}</h2>
+                <div class="meal-summary">
+                  ${combined.length === 0 ? 'Noch keine Einträge' : `${slotDone} / ${combined.length} abgehakt`}
+                </div>
+              </div>
+              <button class="btn btn-sm btn-primary" data-add-med-slot="${slot.key}" type="button">+ Eintrag</button>
+            </div>
+          `;
+
+          if (combined.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'empty-hint';
+            empty.textContent = 'Noch nichts eingetragen.';
+            card.appendChild(empty);
+          } else {
+            const list = document.createElement('div');
+            list.className = 'med-list';
+
+            for (const item of combined) {
+              const rec = checks[item.id];
+              const isChecked = !!(rec && rec.checked);
+              const row = document.createElement('div');
+              row.className = `med-item-row ${isChecked ? 'checked' : ''}`;
+
+              const omegaBadge = item.isOmega3
+                ? '<span class="badge badge-teal">🐟 Omega-3</span>'
+                : '';
+              const archBadge = item.archived
+                ? '<span class="badge badge-amber">archiviert</span>'
+                : '';
+
+              const uncheckedSub = (!isChecked && item.isOmega3)
+                ? '<div class="med-item-sub">Verknüpft mit Omega-3-Kapseln in „Eintragungen“</div>'
+                : '';
+
+              const checkedTimeRow = isChecked
+                ? `<div class="med-time-edit-row">
+                    <span>✓ Um</span>
+                    <input type="time" class="med-time-input" data-med-time="${item.id}" value="${escapeHtml(rec.time || '')}" aria-label="Uhrzeit für ${escapeHtml(item.name)} ändern">
+                    <span>Uhr</span>
+                    ${item.isOmega3 ? '<span class="med-time-omega-hint">· Omega-3</span>' : ''}
+                  </div>`
+                : '';
+
+              row.innerHTML = `
+                <div class="med-main-col">
+                  <label class="med-check-area">
+                    <input type="checkbox" data-toggle-med="${item.id}" ${isChecked ? 'checked' : ''}>
+                    <div class="med-text-wrap">
+                      <div class="med-item-name">
+                        <span class="med-item-name-text">${escapeHtml(item.name)}</span>
+                        ${omegaBadge}
+                        ${archBadge}
+                      </div>
+                      ${uncheckedSub}
+                    </div>
+                  </label>
+                  ${checkedTimeRow}
+                </div>
+                ${item.archived ? '' : `
+                  <div class="entry-actions">
+                    <button class="btn btn-sm btn-soft" data-edit-med="${item.id}" type="button" title="Bearbeiten">✎</button>
+                    <button class="btn btn-sm btn-danger" data-del-med="${item.id}" type="button" title="Löschen">✕</button>
+                  </div>
+                `}
+              `;
+              list.appendChild(row);
+            }
+            card.appendChild(list);
+          }
+
+          slotsWrap.appendChild(card);
+        }
+
+        // Bind Slot Events
+        slotsWrap.querySelectorAll('[data-add-med-slot]').forEach(btn => {
+          btn.addEventListener('click', () => openMedItemModal({ slot: btn.dataset.addMedSlot }));
+        });
+        slotsWrap.querySelectorAll('[data-toggle-med]').forEach(chk => {
+          chk.addEventListener('change', () => toggleMedItemCheck(chk.dataset.toggleMed, chk.checked));
+        });
+        slotsWrap.querySelectorAll('[data-med-time]').forEach(inp => {
+          inp.addEventListener('change', () => updateMedItemTime(inp.dataset.medTime, inp.value));
+        });
+        slotsWrap.querySelectorAll('[data-edit-med]').forEach(btn => {
+          btn.addEventListener('click', () => openMedItemModal({ editId: btn.dataset.editMed }));
+        });
+        slotsWrap.querySelectorAll('[data-del-med]').forEach(btn => {
+          btn.addEventListener('click', () => deleteMedItem(btn.dataset.delMed));
+        });
+
+        // Render Notes (Hinweise)
+        const notesWrap = document.getElementById('medsNotesContainer');
+        if (notes.length === 0) {
+          notesWrap.innerHTML = '<div class="empty-hint">Noch keine Hinweise angelegt. Tippe auf „+ Hinweis“, um beliebig viele eigene Merksätze zu speichern.</div>';
+        } else {
+          notesWrap.innerHTML = '<div class="med-note-list">' + notes.map(n => `
+            <div class="med-note-item">
+              <div class="med-note-text">${escapeHtml(n.text)}</div>
+              <div class="entry-actions">
+                <button class="btn btn-sm btn-soft" data-edit-note="${n.id}" type="button" title="Bearbeiten">✎</button>
+                <button class="btn btn-sm btn-danger" data-del-note="${n.id}" type="button" title="Löschen">✕</button>
+              </div>
+            </div>
+          `).join('') + '</div>';
+
+          notesWrap.querySelectorAll('[data-edit-note]').forEach(btn => {
+            btn.addEventListener('click', () => openMedNoteModal(btn.dataset.editNote));
+          });
+          notesWrap.querySelectorAll('[data-del-note]').forEach(btn => {
+            btn.addEventListener('click', () => deleteMedNote(btn.dataset.delNote));
+          });
+        }
+      }
+
+      function updateMedItemTime(medId, newTime) {
+        const day = ensureDay(currentDate);
+        const rec = day.medChecks[medId];
+        if (!rec || !rec.checked) return;
+
+        const cleanTime = (newTime || '').trim();
+        rec.time = cleanTime;
+
+        // Falls mit einer Omega-3-Kapsel verknüpft, dort die Uhrzeit ebenfalls angleichen
+        let syncedOmega = false;
+        for (const cap of day.omegaLogs) {
+          if (cap.linkedMedId === medId || (rec.linkedOmegaLogId && cap.id === rec.linkedOmegaLogId)) {
+            cap.time = cleanTime;
+            syncedOmega = true;
+          }
+        }
+
+        saveState();
+        if (syncedOmega) {
+          renderOmegaSection();
+        }
+        showToast(cleanTime ? `Uhrzeit auf ${cleanTime} Uhr geändert` : 'Uhrzeit entfernt');
+      }
+
+      function toggleMedItemCheck(medId, isChecked) {
+        const day = ensureDay(currentDate);
+        const item = (state.meds.items || []).find(i => i.id === medId);
+        const existingRec = day.medChecks[medId];
+
+        if (isChecked) {
+          const time = nowTimeStr();
+          const rec = {
+            checked: true,
+            time,
+            labelSnapshot: item ? item.name : (existingRec ? existingRec.labelSnapshot : 'Eintrag'),
+            slot: item ? item.slot : (existingRec ? existingRec.slot : 'morning'),
+            isOmega3: item ? !!item.isOmega3 : !!(existingRec && existingRec.isOmega3),
+            linkedOmegaLogId: null
+          };
+
+          let toastMsg = 'Abgehakt';
+          if (rec.isOmega3) {
+            const alreadyLogged = day.omegaLogs.find(x => x.linkedMedId === medId);
+            if (alreadyLogged) {
+              rec.linkedOmegaLogId = alreadyLogged.id;
+            } else {
+              const epa = num(state.omegaConfig.epaMg);
+              const dha = num(state.omegaConfig.dhaMg);
+              const fat = num(state.omegaConfig.fatG);
+              if (epa > 0 || dha > 0 || fat > 0) {
+                const capId = uid();
+                day.omegaLogs.push({
+                  id: capId,
+                  time,
+                  epaMg: epa,
+                  dhaMg: dha,
+                  fatG: fat,
+                  linkedMedId: medId
+                });
+                rec.linkedOmegaLogId = capId;
+                toastMsg = 'Abgehakt (+1 Omega-3-Kapsel gezählt)';
+              } else {
+                toastMsg = 'Abgehakt (Omega-3-Stammdaten unter „Eintragungen“ noch leer)';
+              }
+            }
+          }
+
+          day.medChecks[medId] = rec;
+          saveState();
+          renderAll();
+          showToast(toastMsg);
+        } else {
+          let removedOmega = false;
+          if (existingRec) {
+            const beforeLen = day.omegaLogs.length;
+            day.omegaLogs = day.omegaLogs.filter(x =>
+              x.linkedMedId !== medId &&
+              (!existingRec.linkedOmegaLogId || x.id !== existingRec.linkedOmegaLogId)
+            );
+            removedOmega = day.omegaLogs.length < beforeLen;
+          }
+          delete day.medChecks[medId];
+          saveState();
+          renderAll();
+          showToast(removedOmega ? 'Haken & Omega-3-Kapsel entfernt' : 'Haken entfernt');
+        }
+      }
+
+      function openMedItemModal(opts = {}) {
+        document.getElementById('medItemForm').reset();
+        const editIdEl = document.getElementById('medItemEditId');
+        const slotEl = document.getElementById('medItemSlot');
+        const nameEl = document.getElementById('medItemName');
+        const omegaCheckEl = document.getElementById('medItemOmegaCheck');
+        const omegaRowEl = document.getElementById('medItemOmegaRow');
+
+        if (opts.editId) {
+          const item = (state.meds.items || []).find(i => i.id === opts.editId);
+          if (!item) return;
+          document.getElementById('medItemModalTitle').textContent = 'Eintrag bearbeiten';
+          editIdEl.value = item.id;
+          slotEl.value = item.slot;
+          nameEl.value = item.name;
+          omegaCheckEl.checked = !!item.isOmega3;
+        } else {
+          document.getElementById('medItemModalTitle').textContent = 'Eintrag hinzufügen';
+          editIdEl.value = '';
+          slotEl.value = opts.slot || 'morning';
+          nameEl.value = '';
+          omegaCheckEl.checked = false;
+        }
+        omegaRowEl.classList.toggle('checked', omegaCheckEl.checked);
+        document.getElementById('medItemModalBackdrop').classList.add('open');
+        setTimeout(() => nameEl.focus(), 50);
+      }
+
+      function closeMedItemModal() {
+        document.getElementById('medItemModalBackdrop').classList.remove('open');
+      }
+
+      function deleteMedItem(id) {
+        const item = (state.meds.items || []).find(i => i.id === id);
+        if (!item) return;
+        if (!confirm(`"${item.name}" aus deiner Liste entfernen? (Früher abgehakte Tage bleiben erhalten.)`)) return;
+        state.meds.items = state.meds.items.filter(i => i.id !== id);
+        saveState();
+        renderAll();
+        showToast('Eintrag entfernt');
+      }
+
+      function openMedNoteModal(editId = '') {
+        document.getElementById('medNoteForm').reset();
+        const editIdEl = document.getElementById('medNoteEditId');
+        const textEl = document.getElementById('medNoteText');
+        if (editId) {
+          const note = (state.meds.notes || []).find(n => n.id === editId);
+          if (!note) return;
+          document.getElementById('medNoteModalTitle').textContent = 'Hinweis bearbeiten';
+          editIdEl.value = note.id;
+          textEl.value = note.text;
+        } else {
+          document.getElementById('medNoteModalTitle').textContent = 'Hinweis hinzufügen';
+          editIdEl.value = '';
+          textEl.value = '';
+        }
+        document.getElementById('medNoteModalBackdrop').classList.add('open');
+        setTimeout(() => textEl.focus(), 50);
+      }
+
+      function closeMedNoteModal() {
+        document.getElementById('medNoteModalBackdrop').classList.remove('open');
+      }
+
+      function deleteMedNote(id) {
+        if (!confirm('Diesen Hinweis wirklich löschen?')) return;
+        state.meds.notes = (state.meds.notes || []).filter(n => n.id !== id);
+        saveState();
+        renderMedsTab();
+        showToast('Hinweis gelöscht');
       }
 
       function renderDatabaseTab() {
@@ -2711,14 +3473,73 @@
       // ==================== EVENT LISTENERS ====================
       // Navigation Tabs
       document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          activeTab = btn.dataset.tab;
-          document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
-          document.querySelectorAll('.tab-panel').forEach(p => {
-            p.classList.toggle('active', p.id === `tab-${activeTab}`);
-          });
-          window.scrollTo({ top: 0, behavior: 'instant' });
-        });
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Klick auf Medis-Schnellstatus auf Zusammenfassung -> direkt zu Medis
+      document.getElementById('medsDashCard').addEventListener('click', () => switchTab('meds'));
+      document.getElementById('medsDashCard').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          switchTab('meds');
+        }
+      });
+
+      // Medis Modals Events
+      document.getElementById('btnCloseMedItemModal').addEventListener('click', closeMedItemModal);
+      document.getElementById('btnCancelMedItemModal').addEventListener('click', closeMedItemModal);
+      document.getElementById('medItemModalBackdrop').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) closeMedItemModal();
+      });
+      document.getElementById('medItemOmegaCheck').addEventListener('change', (e) => {
+        document.getElementById('medItemOmegaRow').classList.toggle('checked', e.target.checked);
+      });
+      document.getElementById('medItemForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('medItemEditId').value;
+        const slot = document.getElementById('medItemSlot').value;
+        const name = document.getElementById('medItemName').value.trim();
+        const isOmega3 = document.getElementById('medItemOmegaCheck').checked;
+        if (!name) return;
+
+        if (!state.meds) state.meds = { items: [], notes: [] };
+        if (editId) {
+          const idx = state.meds.items.findIndex(i => i.id === editId);
+          if (idx >= 0) {
+            state.meds.items[idx] = { id: editId, slot, name, isOmega3 };
+          }
+        } else {
+          state.meds.items.push({ id: uid(), slot, name, isOmega3 });
+        }
+        saveState();
+        closeMedItemModal();
+        renderAll();
+        showToast(editId ? 'Eintrag aktualisiert' : 'Eintrag gespeichert');
+      });
+
+      document.getElementById('btnAddMedNote').addEventListener('click', () => openMedNoteModal());
+      document.getElementById('btnCloseMedNoteModal').addEventListener('click', closeMedNoteModal);
+      document.getElementById('btnCancelMedNoteModal').addEventListener('click', closeMedNoteModal);
+      document.getElementById('medNoteModalBackdrop').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) closeMedNoteModal();
+      });
+      document.getElementById('medNoteForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('medNoteEditId').value;
+        const text = document.getElementById('medNoteText').value.trim();
+        if (!text) return;
+
+        if (!state.meds) state.meds = { items: [], notes: [] };
+        if (editId) {
+          const idx = state.meds.notes.findIndex(n => n.id === editId);
+          if (idx >= 0) state.meds.notes[idx] = { id: editId, text };
+        } else {
+          state.meds.notes.push({ id: uid(), text });
+        }
+        saveState();
+        closeMedNoteModal();
+        renderMedsTab();
+        showToast(editId ? 'Hinweis aktualisiert' : 'Hinweis gespeichert');
       });
 
       // Date Navigation
@@ -2864,16 +3685,38 @@
           return;
         }
         const day = ensureDay(currentDate);
+        const capId = uid();
+        const time = nowTimeStr();
+
+        // Nächsten offenen Omega-3-Eintrag bei Medis suchen (Reihenfolge: Früh -> Mittag -> Abend -> Vorm Schlafengehen)
+        const orderedOmegaMeds = getOrderedOmega3MedItems();
+        const nextMed = orderedOmegaMeds.find(m => !(day.medChecks[m.id] && day.medChecks[m.id].checked));
+
         day.omegaLogs.push({
-          id: uid(),
-          time: nowTimeStr(),
+          id: capId,
+          time,
           epaMg: epa,
           dhaMg: dha,
-          fatG: fat
+          fatG: fat,
+          linkedMedId: nextMed ? nextMed.id : null
         });
+
+        let msg = 'Omega-3 Kapsel eingetragen';
+        if (nextMed) {
+          day.medChecks[nextMed.id] = {
+            checked: true,
+            time,
+            labelSnapshot: nextMed.name,
+            slot: nextMed.slot,
+            isOmega3: true,
+            linkedOmegaLogId: capId
+          };
+          msg = `Omega-3 Kapsel gezählt & bei Medis (${getSlotMeta(nextMed.slot).label}) abgehakt`;
+        }
+
         saveState();
         renderAll();
-        showToast('Omega-3 Kapsel eingetragen');
+        showToast(msg);
       });
 
       // Entry Modal Events
@@ -3082,10 +3925,15 @@
               return;
             }
             const def = defaultState();
+            const importedMeds = parsed.meds && typeof parsed.meds === 'object' ? parsed.meds : {};
             state = {
               settings: Object.assign({}, def.settings, parsed.settings || {}),
               omegaConfig: Object.assign({}, def.omegaConfig, parsed.omegaConfig || {}),
               foods: Array.isArray(parsed.foods) ? parsed.foods : [],
+              meds: {
+                items: Array.isArray(importedMeds.items) ? importedMeds.items : [],
+                notes: Array.isArray(importedMeds.notes) ? importedMeds.notes : []
+              },
               days: parsed.days && typeof parsed.days === 'object' ? parsed.days : {}
             };
             saveState();
