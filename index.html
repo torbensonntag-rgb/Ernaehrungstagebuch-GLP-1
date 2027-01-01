@@ -1,14 +1,13 @@
 <!DOCTYPE html>
-
 <html lang="de">
 <head>
-  <!-- Ernährungstagebuch GLP-1 v7 (Medis mit editierbarer Uhrzeit + Omega-3-Verknüpfung + Backup-Menü) -->
+  <!-- Ernährungstagebuch GLP-1 v8 (Salz-Tracking + editierbare Uhrzeiten für Wasser & Mahlzeiten + Medis + Backup-Menü) -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Ernährung">
-  <title>Ernährungstagebuch (GLP-1 · v7)</title>
+  <title>Ernährungstagebuch (GLP-1 · v8)</title>
   <style>
     :root {
       --bg: #f3f5f8;
@@ -671,19 +670,131 @@
 
     .water-input-row {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
-      align-items: stretch;
+      align-items: center;
       margin-top: 8px;
     }
 
     .water-input-row input[type="number"] {
-      flex: 1;
+      flex: 1 1 120px;
       min-width: 0;
       padding: 8px 11px;
     }
 
+    .water-time-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .water-time-wrap input[type="time"] {
+      width: auto;
+      border: none;
+      background: transparent;
+      padding: 3px 2px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      min-height: 28px;
+    }
+
     .water-input-row .btn {
       flex-shrink: 0;
+    }
+
+    /* Inline editierbare Uhrzeit in Wasser- & Omega-Chips */
+    .chip-time-input {
+      width: auto !important;
+      padding: 2px 6px !important;
+      font-size: 16px !important;
+      font-weight: 700;
+      border-radius: 7px;
+      border: 1px solid rgba(29, 107, 243, 0.35);
+      background: #ffffff;
+      color: var(--primary);
+      min-height: 28px;
+      line-height: 1.15;
+    }
+
+    .chip-time-input.water {
+      border-color: rgba(15, 118, 110, 0.35);
+      color: var(--teal);
+    }
+
+    /* Mahlzeiten-Uhrzeit im Kopf jedes Mahlzeiten-Blocks */
+    .meal-time-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 7px 10px;
+      margin-bottom: 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .meal-time-row.has-time {
+      background: var(--primary-soft);
+      border-color: #c5dcff;
+      color: #1649a8;
+    }
+
+    .meal-time-label {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .meal-time-input {
+      width: auto !important;
+      padding: 3px 8px !important;
+      font-size: 16px !important;
+      font-weight: 700;
+      color: var(--text);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      min-height: 30px;
+      line-height: 1.2;
+    }
+
+    .meal-time-row.has-time .meal-time-input {
+      border-color: #93bbfa;
+      color: #1649a8;
+    }
+
+    .meal-time-hint {
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .btn-link-clear {
+      border: none;
+      background: transparent;
+      color: var(--red);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+      line-height: 1;
     }
 
     /* Notices */
@@ -1084,7 +1195,7 @@
         <h1 class="app-title">
           🥗 Ernährungstagebuch
           <span class="glp-pill">GLP-1</span>
-          <span class="version-pill" aria-label="Version 7">v7</span>
+          <span class="version-pill" aria-label="Version 8">v8</span>
         </h1>
         <div class="backup-actions">
           <button class="btn btn-sm btn-soft" id="btnBackupMenu" type="button">Backup</button>
@@ -1150,7 +1261,7 @@
         </div>
 
         <details class="settings-details">
-          <summary>Basisdaten &amp; Sollwerte anpassen (Größe, Alter, Zielgewicht, Untergrenze, Ballaststoffe, Wasser, Omega-3)</summary>
+          <summary>Basisdaten &amp; Sollwerte anpassen (Größe, Alter, Zielgewicht, Untergrenze, Ballaststoffe, Salz, Wasser, Omega-3)</summary>
           <div class="grid-4" style="margin-top: 12px;">
             <div class="field">
               <label for="inputHeight">Größe (cm)</label>
@@ -1179,6 +1290,10 @@
             <div class="field">
               <label for="inputTargetFiber">Ballaststoffe Soll (g)</label>
               <input type="number" id="inputTargetFiber" step="1" min="10" max="80">
+            </div>
+            <div class="field">
+              <label for="inputTargetSalt">Salz max. (g · WHO 5 / DGE 6)</label>
+              <input type="number" id="inputTargetSalt" step="0.5" min="1" max="20">
             </div>
             <div class="field">
               <label for="inputTargetWater">Trinkziel (ml)</label>
@@ -1345,13 +1460,40 @@
               <div class="progress-fill fill-teal" id="mWaterBar" style="width:0%"></div>
             </div>
             <div class="metric-foot">
-              <span id="mWaterStatus">Freie Menge in ml:</span>
+              <span id="mWaterStatus">Menge in ml (Uhrzeit leer = jetzt):</span>
               <span id="mWaterBadge"></span>
             </div>
             <form class="water-input-row" data-water-form>
               <input type="number" inputmode="numeric" step="1" min="1" placeholder="z. B. 300" aria-label="Wassermenge in Millilitern">
+              <label class="water-time-wrap" title="Uhrzeit wählen (leer = aktuelle Uhrzeit)">
+                <span>🕒</span>
+                <input type="time" data-water-time-input aria-label="Uhrzeit des Trinkens (leer für jetzt)">
+              </label>
               <button class="btn btn-sm btn-teal" type="submit">+ Hinzufügen</button>
             </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Salz (WHO-Referenzwert max. 5 g/Tag) -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">🧂 Salz</h2>
+            <p class="card-subtitle">WHO-Richtwert: max. 5 g/Tag (DGE: max. 6 g) – Obergrenze oben in den Basisdaten anpassbar</p>
+          </div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-top">
+            <span class="metric-name">Salz gesamt (g)</span>
+            <span class="metric-numbers" id="mSaltNumbers">0 g <span class="muted">/ max. 5 g</span></span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill fill-green" id="mSaltBar" style="width:0%"></div>
+          </div>
+          <div class="metric-foot">
+            <span id="mSaltStatus">Noch 5 g Spielraum</span>
+            <span id="mSaltBadge"></span>
           </div>
         </div>
       </div>
@@ -1431,8 +1573,13 @@
 
         <form class="water-input-row" style="margin-top:0;" data-water-form>
           <input type="number" inputmode="numeric" step="1" min="1" placeholder="Menge in ml, z. B. 300" aria-label="Wassermenge in Millilitern">
+          <label class="water-time-wrap" title="Uhrzeit wählen (leer = aktuelle Uhrzeit)">
+            <span>🕒</span>
+            <input type="time" data-water-time-input aria-label="Uhrzeit des Trinkens (leer für jetzt)">
+          </label>
           <button class="btn btn-teal" type="submit">+ Hinzufügen</button>
         </form>
+        <div class="inline-calc">Uhrzeit leer lassen = aktuelle Uhrzeit · alle Einträge unten lassen sich jederzeit nachbearbeiten.</div>
 
         <div id="waterLogContainer" style="margin-top: 10px;"></div>
       </div>
@@ -1619,6 +1766,10 @@
               <input type="number" id="dbFiber" step="0.1" min="0" placeholder="0">
             </div>
             <div class="field">
+              <label for="dbSalt">Salz (g)</label>
+              <input type="number" id="dbSalt" step="0.01" min="0" placeholder="0">
+            </div>
+            <div class="field">
               <label>Ungesättigt (auto)</label>
               <input type="text" id="dbUnsatPreview" readonly value="0 g" style="background:var(--surface-soft); color:var(--text-muted);">
             </div>
@@ -1762,6 +1913,10 @@
           <div class="field">
             <label for="entryFiber">Ballastst. (g)</label>
             <input type="number" id="entryFiber" step="0.1" min="0" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="entrySalt">Salz (g)</label>
+            <input type="number" id="entrySalt" step="0.01" min="0" placeholder="0">
           </div>
           <div class="field">
             <label>Ungesättigt</label>
@@ -1908,6 +2063,7 @@
             deficitKcal: 500,
             minKcalFloor: 1800,   // GLP-1 angepasst (statt 1650)
             targetFiberG: 30,     // DGE-Richtwert
+            targetSaltMaxG: 5,    // WHO-Richtwert (DGE: 6 g)
             targetWaterMl: 2000,  // Basis-Trinkziel
             targetEpaMg: 1000,
             targetDhaMg: 500,
@@ -2037,7 +2193,8 @@
             omegaLogs: [],
             waterLogs: [],
             glp1: defaultGlp1(),
-            medChecks: {}
+            medChecks: {},
+            mealTimes: {}
           };
         }
         if (!Array.isArray(state.days[iso].entries)) state.days[iso].entries = [];
@@ -2049,6 +2206,9 @@
         if (!Array.isArray(state.days[iso].glp1.effects)) state.days[iso].glp1.effects = [];
         if (!state.days[iso].medChecks || typeof state.days[iso].medChecks !== 'object') {
           state.days[iso].medChecks = {};
+        }
+        if (!state.days[iso].mealTimes || typeof state.days[iso].mealTimes !== 'object') {
+          state.days[iso].mealTimes = {};
         }
         return state.days[iso];
       }
@@ -2171,6 +2331,7 @@
           satFat: 0,
           unsatFat: 0,
           fiber: 0,
+          salt: 0,
           waterMl: 0,
           epaMg: 0,
           dhaMg: 0
@@ -2190,6 +2351,7 @@
           totals.satFat += sf;
           totals.unsatFat += uf;
           totals.fiber += num(e.fiber);
+          totals.salt += num(e.salt);
         }
 
         for (const cap of day.omegaLogs || []) {
@@ -2216,6 +2378,7 @@
         const age = num(s.age) || 60;
         const floor = num(s.minKcalFloor) || 1800;
         const fiberTarget = num(s.targetFiberG) || 30;
+        const saltMax = num(s.targetSaltMaxG) || 5;
         const waterTarget = num(s.targetWaterMl) || 2000;
         const hasWeight = Number.isFinite(w) && w > 0;
 
@@ -2232,6 +2395,7 @@
             satFatMax: 0,
             unsatFatTarget: 0,
             fiberTarget,
+            saltMax,
             waterTarget,
             epaTarget: num(s.targetEpaMg),
             dhaTarget: num(s.targetDhaMg)
@@ -2270,6 +2434,7 @@
           satFatMax,
           unsatFatTarget,
           fiberTarget,
+          saltMax,
           waterTarget,
           epaTarget: num(s.targetEpaMg),
           dhaTarget: num(s.targetDhaMg)
@@ -2376,6 +2541,7 @@
         setVal('inputDeficit', s.deficitKcal);
         setVal('inputMinKcal', s.minKcalFloor);
         setVal('inputTargetFiber', s.targetFiberG);
+        setVal('inputTargetSalt', s.targetSaltMaxG);
         setVal('inputTargetWater', s.targetWaterMl);
         setVal('inputTargetEpa', s.targetEpaMg);
         setVal('inputTargetDha', s.targetDhaMg);
@@ -2556,6 +2722,20 @@
           ? '<span class="badge badge-green">Erreicht</span>'
           : `<span class="badge badge-teal">Noch ${fmt(Math.max(0, waterTarget - totals.waterMl), 0)} ml</span>`;
 
+        // Salz (WHO max. 5 g/Tag, DGE max. 6 g/Tag – grün im Rahmen, rot darüber)
+        const saltMax = t.saltMax;
+        const saltPct = saltMax > 0 ? (totals.salt / saltMax) * 100 : 0;
+        const saltOver = saltMax > 0 && totals.salt > saltMax;
+        document.getElementById('mSaltNumbers').innerHTML =
+          `${fmt(totals.salt, 2)} g <span class="muted">/ max. ${fmt(saltMax, 1)} g</span>`;
+        setBar('mSaltBar', saltPct, saltOver ? 'fill-red' : 'fill-green');
+        document.getElementById('mSaltStatus').textContent = saltOver
+          ? `${fmt(totals.salt - saltMax, 2)} g über der Tagesgrenze`
+          : `Noch ${fmt(Math.max(0, saltMax - totals.salt), 2)} g Spielraum bis max. ${fmt(saltMax, 1)} g`;
+        document.getElementById('mSaltBadge').innerHTML = saltOver
+          ? '<span class="badge badge-red">Über Grenze</span>'
+          : '<span class="badge badge-green">OK</span>';
+
         // Omega-3 EPA & DHA
         const epaTarget = t.epaTarget;
         const dhaTarget = t.dhaTarget;
@@ -2598,6 +2778,8 @@
 
         container.innerHTML = '';
 
+        const mealTimes = (day.mealTimes && typeof day.mealTimes === 'object') ? day.mealTimes : {};
+
         for (const meal of MEALS) {
           const items = (day.entries || []).filter(e => e.meal === meal.key);
           const sub = items.reduce((acc, e) => {
@@ -2605,10 +2787,12 @@
             acc.protein += num(e.protein);
             acc.fat += num(e.fat);
             acc.carbs += num(e.carbs);
+            acc.salt += num(e.salt);
             return acc;
-          }, { kcal: 0, protein: 0, fat: 0, carbs: 0 });
+          }, { kcal: 0, protein: 0, fat: 0, carbs: 0, salt: 0 });
 
           const hasPrevMeal = prevDay && (prevDay.entries || []).some(e => e.meal === meal.key);
+          const mealTime = mealTimes[meal.key] || '';
 
           const card = document.createElement('div');
           card.className = 'card';
@@ -2618,13 +2802,23 @@
               <div>
                 <h2 class="card-title">${meal.icon} ${meal.label}</h2>
                 <div class="meal-summary">
-                  ${fmt(sub.kcal, 0)} kcal · E ${fmt(sub.protein, 1)} g · F ${fmt(sub.fat, 1)} g · KH ${fmt(sub.carbs, 1)} g
+                  ${fmt(sub.kcal, 0)} kcal · E ${fmt(sub.protein, 1)} g · F ${fmt(sub.fat, 1)} g · KH ${fmt(sub.carbs, 1)} g · Salz ${fmt(sub.salt, 2)} g
                 </div>
               </div>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 ${hasPrevMeal ? `<button class="btn btn-sm btn-soft" data-copy-prev="${meal.key}" type="button">Vom Vortag</button>` : ''}
                 <button class="btn btn-sm btn-primary" data-add-meal="${meal.key}" type="button">+ Eintrag</button>
               </div>
+            </div>
+            <div class="meal-time-row ${mealTime ? 'has-time' : ''}">
+              <label class="meal-time-label">
+                <span>🕒 Gegessen um</span>
+                <input type="time" class="meal-time-input" data-meal-time="${meal.key}" value="${escapeHtml(mealTime)}" aria-label="Uhrzeit für ${meal.label}">
+                <span>Uhr</span>
+              </label>
+              ${mealTime
+                ? `<button type="button" class="btn-link-clear" data-clear-meal-time="${meal.key}" title="Uhrzeit entfernen" aria-label="Uhrzeit für ${meal.label} entfernen">✕</button>`
+                : '<span class="meal-time-hint">frei einstellbar</span>'}
             </div>
           `;
 
@@ -2650,7 +2844,7 @@
                 <div class="entry-main">
                   <div class="entry-name">${escapeHtml(item.name)} <span style="font-weight:500; color:var(--text-muted);">(${unitLabel})</span></div>
                   <div class="entry-meta">
-                    <strong>${fmt(num(item.kcal), 0)} kcal</strong> · E ${fmt(num(item.protein), 1)} g · F ${fmt(num(item.fat), 1)} g (ges. ${fmt(num(item.satFat), 1)} / unges. ${fmt(unsat, 1)}) · KH ${fmt(num(item.carbs), 1)} g (Zucker ${fmt(num(item.sugar), 1)} g) · Ballastst. ${fmt(num(item.fiber), 1)} g
+                    <strong>${fmt(num(item.kcal), 0)} kcal</strong> · E ${fmt(num(item.protein), 1)} g · F ${fmt(num(item.fat), 1)} g (ges. ${fmt(num(item.satFat), 1)} / unges. ${fmt(unsat, 1)}) · KH ${fmt(num(item.carbs), 1)} g (Zucker ${fmt(num(item.sugar), 1)} g) · Ballastst. ${fmt(num(item.fiber), 1)} g · Salz ${fmt(num(item.salt), 2)} g
                   </div>
                 </div>
                 <div class="entry-actions">
@@ -2666,7 +2860,30 @@
           container.appendChild(card);
         }
 
-        // Bind meal buttons
+        // Bind meal time inputs & meal buttons
+        container.querySelectorAll('[data-meal-time]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const mealKey = inp.dataset.mealTime;
+            const d = ensureDay(currentDate);
+            const clean = (inp.value || '').trim();
+            if (clean) d.mealTimes[mealKey] = clean;
+            else delete d.mealTimes[mealKey];
+            saveState();
+            renderEntriesTab();
+            const meta = MEALS.find(m => m.key === mealKey);
+            showToast(clean ? `${meta ? meta.label : 'Mahlzeit'}: ${clean} Uhr gespeichert` : 'Mahlzeiten-Uhrzeit entfernt');
+          });
+        });
+        container.querySelectorAll('[data-clear-meal-time]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const mealKey = btn.dataset.clearMealTime;
+            const d = ensureDay(currentDate);
+            delete d.mealTimes[mealKey];
+            saveState();
+            renderEntriesTab();
+            showToast('Mahlzeiten-Uhrzeit entfernt');
+          });
+        });
         container.querySelectorAll('[data-add-meal]').forEach(btn => {
           btn.addEventListener('click', () => openEntryModal({ meal: btn.dataset.addMeal }));
         });
@@ -2700,17 +2917,37 @@
           return;
         }
 
-        const chips = logs.map(w => {
+        const sortedLogs = logs.slice().sort((a, b) => {
+          const ta = a.time || '99:99';
+          const tb = b.time || '99:99';
+          return ta.localeCompare(tb);
+        });
+
+        const chips = sortedLogs.map(w => {
           const label = `${fmt(num(w.ml), 0)} ml`;
           return `
             <span class="capsule-chip water">
-              <span>${label} · ${escapeHtml(w.time || '–')} Uhr</span>
+              <span>${label} ·</span>
+              <input type="time" class="chip-time-input water" data-edit-water-time="${w.id}" value="${escapeHtml(w.time || '')}" aria-label="Uhrzeit für ${label} Wasser ändern">
+              <span>Uhr</span>
               <button type="button" data-del-water="${w.id}" aria-label="Eintrag löschen">×</button>
             </span>
           `;
         }).join('');
 
         logContainer.innerHTML = `<div class="capsule-chips">${chips}</div>`;
+        logContainer.querySelectorAll('[data-edit-water-time]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const d = ensureDay(currentDate);
+            const item = d.waterLogs.find(x => x.id === inp.dataset.editWaterTime);
+            if (!item) return;
+            const clean = (inp.value || '').trim();
+            item.time = clean;
+            saveState();
+            renderWaterSection();
+            showToast(clean ? `Wasser-Uhrzeit auf ${clean} Uhr geändert` : 'Uhrzeit entfernt');
+          });
+        });
         logContainer.querySelectorAll('[data-del-water]').forEach(btn => {
           btn.addEventListener('click', () => {
             const d = ensureDay(currentDate);
@@ -2775,13 +3012,39 @@
           }
           return `
           <span class="capsule-chip">
-            <span>#${idx + 1}${escapeHtml(slotHint)} · ${escapeHtml(c.time || '–')} Uhr</span>
+            <span>#${idx + 1}${escapeHtml(slotHint)} ·</span>
+            <input type="time" class="chip-time-input" data-edit-omega-time="${c.id}" value="${escapeHtml(c.time || '')}" aria-label="Uhrzeit für Omega-3 Kapsel ${idx + 1} ändern">
+            <span>Uhr</span>
             <button type="button" data-del-cap="${c.id}" aria-label="Kapsel löschen">×</button>
           </span>
         `;
         }).join('');
 
         logContainer.innerHTML = summaryHtml + `<div class="capsule-chips">${chips}</div>`;
+        logContainer.querySelectorAll('[data-edit-omega-time]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const d = ensureDay(currentDate);
+            const capId = inp.dataset.editOmegaTime;
+            const cap = d.omegaLogs.find(x => x.id === capId);
+            if (!cap) return;
+            const clean = (inp.value || '').trim();
+            cap.time = clean;
+            let syncedMed = false;
+            if (cap.linkedMedId && d.medChecks[cap.linkedMedId]) {
+              d.medChecks[cap.linkedMedId].time = clean;
+              syncedMed = true;
+            }
+            for (const rec of Object.values(d.medChecks)) {
+              if (rec && rec.linkedOmegaLogId === capId) {
+                rec.time = clean;
+                syncedMed = true;
+              }
+            }
+            saveState();
+            if (syncedMed) renderMedsTab();
+            showToast(clean ? `Omega-3-Uhrzeit auf ${clean} Uhr geändert` : 'Uhrzeit entfernt');
+          });
+        });
         logContainer.querySelectorAll('[data-del-cap]').forEach(btn => {
           btn.addEventListener('click', () => {
             const d = ensureDay(currentDate);
@@ -3214,7 +3477,7 @@
             <div class="entry-main">
               <div class="entry-name">${escapeHtml(f.name)} <span style="font-weight:500; color:var(--text-muted);">(${basisLabel})</span></div>
               <div class="entry-meta">
-                <strong>${fmt(num(f.kcal), 0)} kcal</strong> · E ${fmt(num(f.protein), 1)} g · F ${fmt(num(f.fat), 1)} g (ges. ${fmt(num(f.satFat), 1)} / unges. ${fmt(unsat, 1)}) · KH ${fmt(num(f.carbs), 1)} g (Zucker ${fmt(num(f.sugar), 1)} g) · Ballastst. ${fmt(num(f.fiber), 1)} g
+                <strong>${fmt(num(f.kcal), 0)} kcal</strong> · E ${fmt(num(f.protein), 1)} g · F ${fmt(num(f.fat), 1)} g (ges. ${fmt(num(f.satFat), 1)} / unges. ${fmt(unsat, 1)}) · KH ${fmt(num(f.carbs), 1)} g (Zucker ${fmt(num(f.sugar), 1)} g) · Ballastst. ${fmt(num(f.fiber), 1)} g · Salz ${fmt(num(f.salt), 2)} g
               </div>
             </div>
             <div class="entry-actions">
@@ -3327,6 +3590,7 @@
         document.getElementById('entryFat').value = round1(num(food.fat) * factor);
         document.getElementById('entrySatFat').value = round1(num(food.satFat) * factor);
         document.getElementById('entryFiber').value = round1(num(food.fiber) * factor);
+        document.getElementById('entrySalt').value = round2(num(food.salt) * factor);
 
         updateEntryUnsatPreview();
         updateEntryUnitInfo();
@@ -3334,6 +3598,10 @@
 
       function round1(n) {
         return Math.round(n * 10) / 10;
+      }
+
+      function round2(n) {
+        return Math.round(n * 100) / 100;
       }
 
       function updateEntryUnsatPreview() {
@@ -3400,6 +3668,7 @@
         document.getElementById('entryFat').value = entry.fat;
         document.getElementById('entrySatFat').value = entry.satFat;
         document.getElementById('entryFiber').value = entry.fiber;
+        document.getElementById('entrySalt').value = num(entry.salt);
         updateEntryUnsatPreview();
         updateEntryUnitInfo();
 
@@ -3454,6 +3723,7 @@
         document.getElementById('dbFat').value = food.fat;
         document.getElementById('dbSatFat').value = food.satFat;
         document.getElementById('dbFiber').value = food.fiber;
+        document.getElementById('dbSalt').value = num(food.salt);
         updateDbUnsatPreview();
 
         document.getElementById('dbFormTitle').textContent = 'Lebensmittel bearbeiten';
@@ -3582,6 +3852,7 @@
       bindSettingInput('inputDeficit', 'deficitKcal');
       bindSettingInput('inputMinKcal', 'minKcalFloor');
       bindSettingInput('inputTargetFiber', 'targetFiberG');
+      bindSettingInput('inputTargetSalt', 'targetSaltMaxG');
       bindSettingInput('inputTargetWater', 'targetWaterMl');
       bindSettingInput('inputTargetEpa', 'targetEpaMg');
       bindSettingInput('inputTargetDha', 'targetDhaMg');
@@ -3602,27 +3873,30 @@
         });
       });
 
-      // Freie Wassermenge in ml (Reiter 1 & Reiter 2) – mit Uhrzeitstempel
+      // Freie Wassermenge in ml (Reiter 1 & Reiter 2) – mit frei wählbarem Uhrzeitstempel
       document.querySelectorAll('[data-water-form]').forEach(form => {
         form.addEventListener('submit', (e) => {
           e.preventDefault();
           const input = form.querySelector('input[type="number"]');
+          const timeInput = form.querySelector('[data-water-time-input]');
           const ml = Math.round(num(input.value));
           if (ml <= 0) {
             showToast('Bitte eine Menge in ml eingeben');
             input.focus();
             return;
           }
+          const chosenTime = (timeInput && timeInput.value ? timeInput.value.trim() : '') || nowTimeStr();
           const day = ensureDay(currentDate);
           day.waterLogs.push({
             id: uid(),
             ml,
-            time: nowTimeStr()
+            time: chosenTime
           });
           input.value = '';
+          if (timeInput) timeInput.value = '';
           saveState();
           renderAll();
-          showToast(`+${fmt(ml, 0)} ml Wasser eingetragen`);
+          showToast(`+${fmt(ml, 0)} ml Wasser (${chosenTime} Uhr) eingetragen`);
         });
       });
 
@@ -3784,7 +4058,8 @@
           sugar: num(document.getElementById('entrySugar').value),
           fat: num(document.getElementById('entryFat').value),
           satFat: num(document.getElementById('entrySatFat').value),
-          fiber: num(document.getElementById('entryFiber').value)
+          fiber: num(document.getElementById('entryFiber').value),
+          salt: num(document.getElementById('entrySalt').value)
         };
 
         const day = ensureDay(currentDate);
@@ -3794,6 +4069,9 @@
           else day.entries.push(entryData);
         } else {
           day.entries.push(entryData);
+          if (!day.mealTimes[meal]) {
+            day.mealTimes[meal] = nowTimeStr();
+          }
         }
 
         saveState();
@@ -3824,7 +4102,8 @@
           sugar: num(document.getElementById('dbSugar').value),
           fat: num(document.getElementById('dbFat').value),
           satFat: num(document.getElementById('dbSatFat').value),
-          fiber: num(document.getElementById('dbFiber').value)
+          fiber: num(document.getElementById('dbFiber').value),
+          salt: num(document.getElementById('dbSalt').value)
         };
 
         if (editId) {
