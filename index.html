@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-  <!-- Ernährungstagebuch GLP-1 v8 (Salz-Tracking + editierbare Uhrzeiten für Wasser & Mahlzeiten + Medis + Backup-Menü) -->
+  <!-- Ernährungstagebuch GLP-1 v9 (Gewichtsverlauf & nicht-rückwirkende Sollwerte + Salz + editierbare Uhrzeiten + Medis + Backup) -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Ernährung">
-  <title>Ernährungstagebuch (GLP-1 · v8)</title>
+  <title>Ernährungstagebuch (GLP-1 · v9)</title>
   <style>
     :root {
       --bg: #f3f5f8;
@@ -865,6 +865,72 @@
       user-select: none;
     }
 
+    /* Gewichtsverlauf */
+    .weight-history-summary {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--text);
+      font-weight: 600;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .weight-history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .weight-history-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      font-size: 0.86rem;
+    }
+
+    .weight-history-row.is-current {
+      border-color: #93bbfa;
+      background: var(--primary-soft);
+    }
+
+    .weight-history-date-btn {
+      border: none;
+      background: transparent;
+      padding: 0;
+      font-weight: 700;
+      color: var(--primary);
+      cursor: pointer;
+      text-align: left;
+      font-size: 0.86rem;
+    }
+
+    .weight-history-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .weight-history-val {
+      font-weight: 700;
+      color: var(--text);
+    }
+
     /* Bottom Navigation */
     .bottom-nav {
       position: fixed;
@@ -1195,7 +1261,7 @@
         <h1 class="app-title">
           🥗 Ernährungstagebuch
           <span class="glp-pill">GLP-1</span>
-          <span class="version-pill" aria-label="Version 8">v8</span>
+          <span class="version-pill" aria-label="Version 9">v9</span>
         </h1>
         <div class="backup-actions">
           <button class="btn btn-sm btn-soft" id="btnBackupMenu" type="button">Backup</button>
@@ -1232,14 +1298,15 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">Tagesprofil &amp; Berechnung</h2>
-            <p class="card-subtitle">Mifflin-St-Jeor (männlich, GLP-1-angepasste Mindestkalorien 1.800 kcal)</p>
+            <p class="card-subtitle">Mifflin-St-Jeor (männlich) · Änderungen gelten ab diesem Tag vorwärts (nicht rückwirkend)</p>
           </div>
         </div>
 
         <div class="grid-3 stack-mobile">
           <div class="field">
-            <label for="inputWeight">Aktuelles Gewicht (kg)</label>
+            <label for="inputWeight">Gewicht an diesem Tag (kg)</label>
             <input type="number" id="inputWeight" step="0.1" min="40" max="300" placeholder="z. B. 135,0">
+            <div class="inline-calc" id="weightSourceHint">Gilt ab diesem Tag für die Zukunft</div>
           </div>
 
           <div class="field">
@@ -1262,7 +1329,8 @@
 
         <details class="settings-details">
           <summary>Basisdaten &amp; Sollwerte anpassen (Größe, Alter, Zielgewicht, Untergrenze, Ballaststoffe, Salz, Wasser, Omega-3)</summary>
-          <div class="grid-4" style="margin-top: 12px;">
+          <div class="inline-calc" id="settingsDateHint" style="margin-top: 8px;">Änderungen hier gelten ab diesem Tag für die Zukunft – frühere Tage bleiben unverändert.</div>
+          <div class="grid-4" style="margin-top: 10px;">
             <div class="field">
               <label for="inputHeight">Größe (cm)</label>
               <input type="number" id="inputHeight" step="1" min="120" max="240">
@@ -1308,6 +1376,11 @@
               <input type="number" id="inputTargetDha" step="50" min="0" max="10000">
             </div>
           </div>
+        </details>
+
+        <details class="settings-details" id="weightHistoryDetails">
+          <summary id="weightHistorySummaryTitle">📈 Gewichtsverlauf anzeigen (0 Einträge)</summary>
+          <div id="weightHistoryContainer"></div>
         </details>
 
         <div id="weightMissingNotice" class="notice" style="display:none;">
@@ -2038,6 +2111,13 @@
         { key: 'bedtime', label: 'Vorm Schlafengehen', icon: '🛏️' }
       ];
 
+      const TRACKED_SETTING_KEYS = [
+        'weightKg', 'heightCm', 'age', 'targetWeightKg',
+        'mode', 'activity', 'sportBonusKcal', 'deficitKcal',
+        'minKcalFloor', 'targetFiberG', 'targetSaltMaxG',
+        'targetWaterMl', 'targetEpaMg', 'targetDhaMg'
+      ];
+
       const GLP1_EFFECT_OPTIONS = [
         'Alles bestens',
         'Gute Appetitbremse',
@@ -2079,7 +2159,8 @@
             items: [], // Komplett leer beim ersten Start: { id, slot, name, isOmega3 }
             notes: []  // Komplett leer beim ersten Start: { id, text }
           },
-          days: {}   // { 'YYYY-MM-DD': { entries: [], omegaLogs: [], waterLogs: [], glp1: {...}, medChecks: {} } }
+          settingsHistory: {}, // { 'YYYY-MM-DD': { weightKg, mode, activity, ... } } – Änderungen gelten ab Datum vorwärts
+          days: {}   // { 'YYYY-MM-DD': { entries: [], omegaLogs: [], waterLogs: [], glp1: {...}, medChecks: {}, mealTimes: {} } }
         };
       }
 
@@ -2111,7 +2192,7 @@
           }
 
           const parsedMeds = parsed.meds && typeof parsed.meds === 'object' ? parsed.meds : {};
-          return {
+          const loaded = {
             settings: mergedSettings,
             omegaConfig: Object.assign({}, def.omegaConfig, parsed.omegaConfig || {}),
             foods: Array.isArray(parsed.foods) ? parsed.foods : [],
@@ -2119,10 +2200,138 @@
               items: Array.isArray(parsedMeds.items) ? parsedMeds.items : [],
               notes: Array.isArray(parsedMeds.notes) ? parsedMeds.notes : []
             },
+            settingsHistory: (parsed.settingsHistory && typeof parsed.settingsHistory === 'object') ? parsed.settingsHistory : {},
             days: parsed.days && typeof parsed.days === 'object' ? parsed.days : {}
           };
+          migrateSettingsHistory(loaded);
+          return loaded;
         } catch (e) {
           return defaultState();
+        }
+      }
+
+      function migrateSettingsHistory(st) {
+        if (!st.settingsHistory || typeof st.settingsHistory !== 'object') {
+          st.settingsHistory = {};
+        }
+        // Einmalige Migration älterer Stände: bisherigen Stand am frühesten vorhandenen Tag einfrieren,
+        // damit zukünftige Änderungen nie rückwirkend alte Tage verändern.
+        if (Object.keys(st.settingsHistory).length === 0) {
+          const dayKeys = Object.keys(st.days || {}).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
+          const baseWeight = parseFloat(String(st.settings.weightKg).replace(',', '.'));
+          const hasWeight = Number.isFinite(baseWeight) && baseWeight > 0;
+          if (dayKeys.length > 0 || hasWeight) {
+            const anchorDate = dayKeys.length > 0 ? dayKeys[0] : todayISO();
+            const snap = {};
+            for (const key of TRACKED_SETTING_KEYS) {
+              if (key === 'weightKg') {
+                if (hasWeight) snap.weightKg = baseWeight;
+              } else if (st.settings[key] !== undefined) {
+                snap[key] = st.settings[key];
+              }
+            }
+            if (Object.keys(snap).length > 0) {
+              st.settingsHistory[anchorDate] = snap;
+            }
+          }
+        }
+      }
+
+      function getSettingsForDate(iso) {
+        const def = defaultState().settings;
+        const result = Object.assign({}, def, state.settings || {});
+        const hist = (state.settingsHistory && typeof state.settingsHistory === 'object') ? state.settingsHistory : {};
+        const dates = Object.keys(hist).sort();
+        for (const d of dates) {
+          if (d > iso) break;
+          const patch = hist[d];
+          if (patch && typeof patch === 'object') {
+            for (const key of TRACKED_SETTING_KEYS) {
+              if (Object.prototype.hasOwnProperty.call(patch, key)) {
+                result[key] = patch[key];
+              }
+            }
+          }
+        }
+        return result;
+      }
+
+      function setSettingFromDate(iso, key, val) {
+        if (!state.settingsHistory || typeof state.settingsHistory !== 'object') {
+          state.settingsHistory = {};
+        }
+        // Bei Änderung der Tagesaktivität an einem vergangenen Tag bleibt der Folgetag unverändert
+        if (key === 'activity' && iso < todayISO()) {
+          const nextIso = shiftDateISO(iso, 1);
+          const nextEntry = state.settingsHistory[nextIso];
+          if (!nextEntry || !Object.prototype.hasOwnProperty.call(nextEntry, 'activity')) {
+            const prevNextActivity = getSettingsForDate(nextIso).activity;
+            if (!state.settingsHistory[nextIso]) state.settingsHistory[nextIso] = {};
+            state.settingsHistory[nextIso].activity = prevNextActivity;
+          }
+        }
+        if (!state.settingsHistory[iso] || typeof state.settingsHistory[iso] !== 'object') {
+          state.settingsHistory[iso] = {};
+        }
+        state.settingsHistory[iso][key] = val;
+      }
+
+      function getWeightMetaForDate(iso) {
+        const hist = (state.settingsHistory && typeof state.settingsHistory === 'object') ? state.settingsHistory : {};
+        const dates = Object.keys(hist).sort();
+        let sourceDate = null;
+        let value = '';
+        for (const d of dates) {
+          if (d > iso) break;
+          const entry = hist[d];
+          if (entry && Object.prototype.hasOwnProperty.call(entry, 'weightKg')) {
+            const w = parseFloat(String(entry.weightKg).replace(',', '.'));
+            if (Number.isFinite(w) && w > 0) {
+              value = w;
+              sourceDate = d;
+            }
+          }
+        }
+        if (sourceDate === null) {
+          const baseW = parseFloat(String(state.settings.weightKg).replace(',', '.'));
+          if (Number.isFinite(baseW) && baseW > 0) {
+            value = baseW;
+          }
+        }
+        return {
+          value,
+          sourceDate,
+          isDirect: sourceDate === iso
+        };
+      }
+
+      function getWeightHistoryList() {
+        const hist = (state.settingsHistory && typeof state.settingsHistory === 'object') ? state.settingsHistory : {};
+        const list = [];
+        for (const d of Object.keys(hist).sort()) {
+          const entry = hist[d];
+          if (entry && Object.prototype.hasOwnProperty.call(entry, 'weightKg')) {
+            const w = parseFloat(String(entry.weightKg).replace(',', '.'));
+            if (Number.isFinite(w) && w > 0) {
+              list.push({ date: d, weightKg: w });
+            }
+          }
+        }
+        return list;
+      }
+
+      function removeWeightEntryForDate(iso) {
+        const hist = state.settingsHistory || {};
+        if (hist[iso] && Object.prototype.hasOwnProperty.call(hist[iso], 'weightKg')) {
+          delete hist[iso].weightKg;
+          if (Object.keys(hist[iso]).length === 0) {
+            delete hist[iso];
+          }
+        }
+        // Falls es keinen früheren Gewichtseintrag mehr gibt, auch Basis-Fallback leeren
+        const remainingEarlier = getWeightHistoryList().some(x => x.date <= iso);
+        if (!remainingEarlier) {
+          state.settings.weightKg = '';
         }
       }
 
@@ -2371,8 +2580,8 @@
         return totals;
       }
 
-      function getTargets() {
-        const s = state.settings;
+      function getTargets(iso = currentDate) {
+        const s = getSettingsForDate(iso);
         const w = parseFloat(String(s.weightKg).replace(',', '.'));
         const h = num(s.heightCm) || 190;
         const age = num(s.age) || 60;
@@ -2471,9 +2680,9 @@
       }
 
       function renderDashboard() {
-        const s = state.settings;
+        const s = getSettingsForDate(currentDate);
         const totals = getDayTotals(currentDate);
-        const t = getTargets();
+        const t = getTargets(currentDate);
         const glp = getDayGlp1(currentDate);
         const lastShot = getLastInjectionBeforeOrOn(currentDate);
 
@@ -2545,6 +2754,23 @@
         setVal('inputTargetWater', s.targetWaterMl);
         setVal('inputTargetEpa', s.targetEpaMg);
         setVal('inputTargetDha', s.targetDhaMg);
+
+        // Hinweis zur Herkunft des Gewichts & Gültigkeitsdatum
+        const wMeta = getWeightMetaForDate(currentDate);
+        const wHintEl = document.getElementById('weightSourceHint');
+        if (wMeta.isDirect && wMeta.value !== '') {
+          wHintEl.textContent = `✓ Gespeichert am ${formatShortDateGerman(currentDate)} (gilt ab hier vorwärts)`;
+        } else if (wMeta.sourceDate && wMeta.value !== '') {
+          wHintEl.textContent = `Übernommen vom ${formatShortDateGerman(wMeta.sourceDate)} (neues Gewicht gilt erst ab diesem Tag)`;
+        } else {
+          wHintEl.textContent = 'Gilt ab diesem Tag für die Zukunft';
+        }
+        document.getElementById('settingsDateHint').textContent =
+          `Änderungen hier gelten ab ${formatShortDateGerman(currentDate)} für die Zukunft – frühere Tage bleiben unverändert.`;
+        document.getElementById('mProteinStatus').textContent =
+          `Orientiert am Zielgewicht ${fmt(num(s.targetWeightKg) || 90, 0)} kg`;
+
+        renderWeightHistory(s);
 
         // Mode & Activity active classes
         document.querySelectorAll('#modeSwitch button').forEach(btn => {
@@ -2770,6 +2996,88 @@
         document.getElementById('infoSugar').textContent = `${fmt(totals.sugar, 1)} g`;
       }
 
+      function renderWeightHistory(currentSettings) {
+        const list = getWeightHistoryList();
+        const titleEl = document.getElementById('weightHistorySummaryTitle');
+        const container = document.getElementById('weightHistoryContainer');
+
+        titleEl.textContent = `📈 Gewichtsverlauf anzeigen (${list.length} ${list.length === 1 ? 'Eintrag' : 'Einträge'})`;
+
+        if (list.length === 0) {
+          container.innerHTML = '<div class="empty-hint">Noch keine Gewichtseinträge im Verlauf. Trage oben dein Gewicht ein – jeder neue Wiegetag wird hier mit Datum festgehalten.</div>';
+          return;
+        }
+
+        const first = list[0];
+        const last = list[list.length - 1];
+        const totalDiff = last.weightKg - first.weightKg;
+        const targetW = num(currentSettings.targetWeightKg) || 90;
+        const toTarget = last.weightKg - targetW;
+
+        let totalBadge = '';
+        if (list.length >= 2) {
+          if (totalDiff < -0.04) totalBadge = `<span class="badge badge-green">${fmt(totalDiff, 1)} kg</span>`;
+          else if (totalDiff > 0.04) totalBadge = `<span class="badge badge-amber">+${fmt(totalDiff, 1)} kg</span>`;
+          else totalBadge = '<span class="badge badge-blue">±0,0 kg</span>';
+        }
+
+        const summaryHtml = `
+          <div class="weight-history-summary">
+            <span>Start (${formatShortDateGerman(first.date)}): <strong>${fmt(first.weightKg, 1)} kg</strong>${list.length >= 2 ? ` → Aktuell: <strong>${fmt(last.weightKg, 1)} kg</strong>` : ''}</span>
+            <span style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              ${totalBadge}
+              <span style="color:var(--text-muted); font-weight:500;">${toTarget > 0.04 ? `Noch ${fmt(toTarget, 1)} kg bis Ziel (${fmt(targetW, 0)} kg)` : `Ziel (${fmt(targetW, 0)} kg) erreicht ✓`}</span>
+            </span>
+          </div>
+        `;
+
+        // Neueste Einträge oben anzeigen, Differenz jeweils zum vorherigen Wiegetag
+        const rowsHtml = list.map((item, idx) => {
+          let deltaHtml = '<span class="badge badge-blue">Start</span>';
+          if (idx > 0) {
+            const diff = item.weightKg - list[idx - 1].weightKg;
+            if (diff < -0.04) deltaHtml = `<span class="badge badge-green">${fmt(diff, 1)} kg</span>`;
+            else if (diff > 0.04) deltaHtml = `<span class="badge badge-amber">+${fmt(diff, 1)} kg</span>`;
+            else deltaHtml = '<span class="badge badge-blue">±0,0 kg</span>';
+          }
+          const isCur = item.date === currentDate;
+          return `
+            <div class="weight-history-row ${isCur ? 'is-current' : ''}">
+              <button type="button" class="weight-history-date-btn" data-jump-weight-date="${item.date}" title="Zu diesem Tag springen">
+                ${escapeHtml(formatDateGerman(item.date))}
+              </button>
+              <div class="weight-history-right">
+                <span class="weight-history-val">${fmt(item.weightKg, 1)} kg</span>
+                ${deltaHtml}
+                <button type="button" class="btn-link-clear" data-del-weight-date="${item.date}" title="Gewichtseintrag entfernen" aria-label="Gewichtseintrag vom ${escapeHtml(item.date)} entfernen">✕</button>
+              </div>
+            </div>
+          `;
+        }).reverse().join('');
+
+        container.innerHTML = summaryHtml + `<div class="weight-history-list">${rowsHtml}</div>`;
+
+        container.querySelectorAll('[data-jump-weight-date]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            blurActiveField();
+            currentDate = btn.dataset.jumpWeightDate;
+            renderAll();
+            showToast(`Tag gewechselt: ${formatShortDateGerman(currentDate)}`);
+          });
+        });
+
+        container.querySelectorAll('[data-del-weight-date]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const d = btn.dataset.delWeightDate;
+            if (!confirm(`Gewichtseintrag vom ${formatShortDateGerman(d)} wirklich entfernen? (Mahlzeiten & alle anderen Daten dieses Tages bleiben erhalten.)`)) return;
+            removeWeightEntryForDate(d);
+            saveState();
+            renderAll();
+            showToast('Gewichtseintrag entfernt');
+          });
+        });
+      }
+
       function renderEntriesTab() {
         const container = document.getElementById('mealsContainer');
         const day = state.days[currentDate] || { entries: [], omegaLogs: [], waterLogs: [] };
@@ -2903,7 +3211,7 @@
       }
 
       function renderWaterSection() {
-        const target = num(state.settings.targetWaterMl) || 2000;
+        const target = num(getSettingsForDate(currentDate).targetWaterMl) || 2000;
         const day = state.days[currentDate] || { waterLogs: [] };
         const logs = day.waterLogs || [];
         const totalMl = logs.reduce((sum, w) => sum + num(w.ml), 0);
@@ -3814,33 +4122,64 @@
       });
 
       // Date Navigation
+      function blurActiveField() {
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
+      }
+
       document.getElementById('btnPrevDay').addEventListener('click', () => {
+        blurActiveField();
         currentDate = shiftDateISO(currentDate, -1);
         renderAll();
       });
       document.getElementById('btnNextDay').addEventListener('click', () => {
+        blurActiveField();
         currentDate = shiftDateISO(currentDate, 1);
         renderAll();
       });
       document.getElementById('btnToday').addEventListener('click', () => {
+        blurActiveField();
         currentDate = todayISO();
         renderAll();
       });
       document.getElementById('datePicker').addEventListener('change', (e) => {
         if (e.target.value) {
+          blurActiveField();
           currentDate = e.target.value;
           renderAll();
         }
       });
 
-      // Dashboard Settings
+      // Dashboard Settings (gelten ab currentDate vorwärts – nicht rückwirkend!)
       function bindSettingInput(id, key, allowEmpty = false) {
-        document.getElementById(id).addEventListener('input', (e) => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', (e) => {
           const raw = e.target.value.trim();
-          state.settings[key] = (allowEmpty && raw === '') ? '' : num(raw);
+          if (raw === '') {
+            // Beim Tippen/Löschen nicht vorzeitig mit 0 überschreiben
+            return;
+          }
+          const parsedVal = parseFloat(raw.replace(',', '.'));
+          if (!Number.isFinite(parsedVal) || parsedVal < 0) return;
+          if (key === 'weightKg' && parsedVal <= 0) return;
+
+          setSettingFromDate(currentDate, key, parsedVal);
           saveState();
           renderDashboard();
           renderWaterSection();
+        });
+
+        el.addEventListener('blur', (e) => {
+          const raw = e.target.value.trim();
+          if (raw === '') {
+            if (allowEmpty && key === 'weightKg') {
+              removeWeightEntryForDate(currentDate);
+              saveState();
+            }
+            renderDashboard();
+            renderWaterSection();
+          }
         });
       }
 
@@ -3859,7 +4198,7 @@
 
       document.querySelectorAll('#modeSwitch button').forEach(btn => {
         btn.addEventListener('click', () => {
-          state.settings.mode = btn.dataset.mode;
+          setSettingFromDate(currentDate, 'mode', btn.dataset.mode);
           saveState();
           renderDashboard();
         });
@@ -3867,7 +4206,7 @@
 
       document.querySelectorAll('#activitySwitch button').forEach(btn => {
         btn.addEventListener('click', () => {
-          state.settings.activity = btn.dataset.activity;
+          setSettingFromDate(currentDate, 'activity', btn.dataset.activity);
           saveState();
           renderDashboard();
         });
@@ -4214,8 +4553,10 @@
                 items: Array.isArray(importedMeds.items) ? importedMeds.items : [],
                 notes: Array.isArray(importedMeds.notes) ? importedMeds.notes : []
               },
+              settingsHistory: (parsed.settingsHistory && typeof parsed.settingsHistory === 'object') ? parsed.settingsHistory : {},
               days: parsed.days && typeof parsed.days === 'object' ? parsed.days : {}
             };
+            migrateSettingsHistory(state);
             saveState();
             renderAll();
             showToast('Backup erfolgreich importiert');
